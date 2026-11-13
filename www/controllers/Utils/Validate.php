@@ -72,10 +72,32 @@ class Validate
      */
     public static function date(string $date, string $format = 'Y-m-d'): void
     {
-        $d = DateTime::createFromFormat($format, $date);
-        if ($d === false || $d->format($format) !== $date) {
-            throw new Exception('Invalid date format, expected ' . $format);
+        if (!self::isDate($date, $format)) {
+            throw new Exception(sprintf(__('Invalid date format, expected %s'), $format));
         }
+    }
+
+    /**
+     *  Return true if the specified time is empty or matches the HH:MM format
+     */
+    public static function time(string $time): bool
+    {
+        return ($time === '' or self::isDate($time, 'H:i'));
+    }
+
+    /**
+     *  Return true if the specified date is a string matching the specified format
+     *  Accepts any type, as it can be used to check user controlled values (e.g. a cookie can be an array)
+     */
+    public static function isDate(mixed $date, string $format = 'Y-m-d'): bool
+    {
+        if (!is_string($date)) {
+            return false;
+        }
+
+        $d = DateTime::createFromFormat($format, $date);
+
+        return ($d !== false && $d->format($format) === $date);
     }
 
     /**

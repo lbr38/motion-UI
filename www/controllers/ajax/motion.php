@@ -3,13 +3,18 @@
  *  Send a test email
  */
 if ($_POST['action'] == "sendTestEmail" and !empty($_POST['mailRecipient'])) {
+    // Only administrators can send a test email (otherwise any user could send emails to any recipient)
+    if (!IS_ADMIN) {
+        response(HTTP_BAD_REQUEST, __('You are not allowed to execute this action.'));
+    }
+
     try {
         new \Controllers\Mail($_POST['mailRecipient'], 'Test email', 'This is a test email sent by motion-UI.');
     } catch (Exception $e) {
         response(HTTP_BAD_REQUEST, $e->getMessage());
     }
 
-    response(HTTP_OK, 'Email sent');
+    response(HTTP_OK, __('Email sent'));
 }
 
 /*
@@ -70,7 +75,7 @@ if ($_POST['action'] == "configureAlert"
         response(HTTP_BAD_REQUEST, $e->getMessage());
     }
 
-    response(HTTP_OK, 'Settings saved');
+    response(HTTP_OK, __('Settings saved'));
 }
 
 /*
@@ -144,7 +149,7 @@ if ($_POST['action'] == "configureAutostart"
         response(HTTP_BAD_REQUEST, $e->getMessage());
     }
 
-    response(HTTP_OK, 'Settings saved');
+    response(HTTP_OK, __('Settings saved'));
 }
 
 /**
@@ -159,7 +164,7 @@ if ($_POST['action'] == "addDevice" and !empty($_POST['name']) and !empty($_POST
         response(HTTP_BAD_REQUEST, $e->getMessage());
     }
 
-    response(HTTP_OK, 'Device added');
+    response(HTTP_OK, __('Device added'));
 }
 
 /**
@@ -174,7 +179,7 @@ if ($_POST['action'] == "removeDevice" and !empty($_POST['id'])) {
         response(HTTP_BAD_REQUEST, $e->getMessage());
     }
 
-    response(HTTP_OK, 'Device removed');
+    response(HTTP_OK, __('Device removed'));
 }
 
 /**
@@ -189,7 +194,7 @@ if ($_POST['action'] == "enableDevicePresence" and !empty($_POST['status'])) {
         response(HTTP_BAD_REQUEST, $e->getMessage());
     }
 
-    response(HTTP_OK, 'Settings saved');
+    response(HTTP_OK, __('Settings saved'));
 }
 
 /**
@@ -204,22 +209,7 @@ if ($_POST['action'] == 'acquit-events') {
         response(HTTP_BAD_REQUEST, $e->getMessage());
     }
 
-    response(HTTP_OK, 'All events acquitted');
-}
-
-/**
- *  Get event image or video path to visualize
- */
-if ($_POST['action'] == "getFilePath" and !empty($_POST['fileId'])) {
-    $mymotion = new \Controllers\Motion\Motion();
-
-    try {
-        $symlinkName = $mymotion->getFilePath($_POST['fileId']);
-    } catch (Exception $e) {
-        response(HTTP_BAD_REQUEST, $e->getMessage());
-    }
-
-    response(HTTP_OK, $symlinkName);
+    response(HTTP_OK, __('All events acquitted'));
 }
 
 /**
@@ -234,16 +224,16 @@ if ($_POST['action'] == "deleteFile" and !empty($_POST['mediaId'])) {
         response(HTTP_BAD_REQUEST, $e->getMessage());
     }
 
-    response(HTTP_OK, 'Media file(s) successfully deleted');
+    response(HTTP_OK, __('Media file(s) successfully deleted'));
 }
 
 /**
  *  Get event media total size for the specified date
  */
-if ($_POST['action'] == 'get-event-date-total-media-size' and !empty($_POST['date'])) {
+if ($_POST['action'] == 'get-event-date-total-media-size' and !empty($_POST['date']) and is_string($_POST['date'])) {
     try {
         $mymotionEvent = new \Controllers\Motion\Event();
-        $size = $mymotionEvent->getTotalMediaSizeByDate($_POST['date'], $_POST['cameras'] ?? []);
+        $size = $mymotionEvent->getTotalMediaSizeByDate($_POST['date'], (isset($_POST['cameras']) and is_array($_POST['cameras'])) ? $_POST['cameras'] : []);
     } catch (Exception $e) {
         response(HTTP_BAD_REQUEST, $e->getMessage());
     }
@@ -263,7 +253,7 @@ if ($_POST['action'] == "configure-motion" and !empty($_POST['cameraId']) and !e
         response(HTTP_BAD_REQUEST, $e->getMessage());
     }
 
-    response(HTTP_OK, 'Configuration saved.');
+    response(HTTP_OK, __('Configuration saved.'));
 }
 
 /**
@@ -281,4 +271,4 @@ if ($_POST['action'] == 'get-log' and !empty($_POST['log'])) {
     response(HTTP_OK, $content);
 }
 
-response(HTTP_BAD_REQUEST, 'Invalid action');
+response(HTTP_BAD_REQUEST, __('Invalid action'));

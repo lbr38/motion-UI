@@ -59,8 +59,12 @@ class Autostart
      */
     public function enable(string $status): void
     {
+        if (!IS_ADMIN) {
+            throw new Exception(__('You are not allowed to execute this action.'));
+        }
+
         if ($status != 'enabled' and $status != 'disabled') {
-            throw new Exception('Invalid parameter');
+            throw new Exception(__('Invalid parameter'));
         }
 
         $this->model->enable($status);
@@ -71,8 +75,12 @@ class Autostart
      */
     public function enableDevicePresence(string $status): void
     {
+        if (!IS_ADMIN) {
+            throw new Exception(__('You are not allowed to execute this action.'));
+        }
+
         if ($status != 'enabled' and $status != 'disabled') {
-            throw new Exception('Invalid parameter');
+            throw new Exception(__('Invalid parameter'));
         }
 
         $this->model->enableDevicePresence($status);
@@ -83,6 +91,17 @@ class Autostart
      */
     public function configure(string $mondayStart, string $mondayEnd, string $tuesdayStart, string $tuesdayEnd, string $wednesdayStart, string $wednesdayEnd, string $thursdayStart, string $thursdayEnd, string $fridayStart, string $fridayEnd, string $saturdayStart, string $saturdayEnd, string $sundayStart, string $sundayEnd): void
     {
+        if (!IS_ADMIN) {
+            throw new Exception(__('You are not allowed to execute this action.'));
+        }
+
+        // Times must be empty or in the HH:MM format
+        foreach ([$mondayStart, $mondayEnd, $tuesdayStart, $tuesdayEnd, $wednesdayStart, $wednesdayEnd, $thursdayStart, $thursdayEnd, $fridayStart, $fridayEnd, $saturdayStart, $saturdayEnd, $sundayStart, $sundayEnd] as $time) {
+            if (!Validate::time($time)) {
+                throw new Exception(__('Invalid parameter'));
+            }
+        }
+
         $this->model->configure(
             Validate::string($mondayStart),
             Validate::string($mondayEnd),
@@ -107,23 +126,23 @@ class Autostart
     public function getLog(string $log): string
     {
         if (!IS_ADMIN) {
-            throw new Exception('You are not allowed to view motion autostart logs');
+            throw new Exception(__('You are not allowed to view motion autostart logs'));
         }
 
         $log = realpath(AUTOSTART_LOGS_DIR . '/' . $log);
 
         if (!preg_match('#^' . AUTOSTART_LOGS_DIR . '/.*log#', $log)) {
-            throw new Exception('Invalid log file');
+            throw new Exception(__('Invalid log file'));
         }
 
         if (!file_exists($log)) {
-            throw new Exception('Log file does not exist');
+            throw new Exception(__('Log file does not exist'));
         }
 
         $content = file_get_contents($log);
 
         if ($content === false) {
-            throw new Exception('Failed to read log file');
+            throw new Exception(__('Failed to read log file'));
         }
 
         return $content;

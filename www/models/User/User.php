@@ -36,6 +36,27 @@ class User extends \Models\Model
     }
 
     /**
+     *  Return the username and role name of an active user, or null if the user does not exist (anymore) or is not active
+     */
+    public function getActive(int $id): array|null
+    {
+        try {
+            $stmt = $this->db->prepare("SELECT users.Username, user_role.Name as Role_name
+            FROM users JOIN user_role ON users.Role = user_role.Id
+            WHERE users.Id = :id AND users.State = 'active'");
+            $stmt->bindValue(':id', $id);
+            $result = $stmt->execute();
+        } catch (Exception $e) {
+            $this->db->logError($e->getMessage());
+            return null;
+        }
+
+        $row = $result->fetchArray(SQLITE3_ASSOC);
+
+        return $row === false ? null : $row;
+    }
+
+    /**
      *  Return users list from database
      */
     public function getUsers(): array

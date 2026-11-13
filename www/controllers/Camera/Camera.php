@@ -161,4 +161,17 @@ class Camera
 
         return $streams;
     }
+
+    /**
+     *  Check that the specified form params are set and are strings
+     *  A missing or invalid param (e.g. crafted request) would otherwise make the params checks fail with a TypeError
+     */
+    protected function checkParamsSet(array $params, array $names): void
+    {
+        foreach ($names as $name) {
+            if (!isset($params[$name]) or !is_string($params[$name])) {
+                throw new Exception(__('Invalid parameter'));
+            }
+        }
+    }
 }

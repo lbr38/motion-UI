@@ -74,6 +74,10 @@ class Log
      */
     public function acquit(int $id)
     {
+        if (!IS_ADMIN) {
+            throw new Exception(__('You are not allowed to execute this action.'));
+        }
+
         $this->model->acquit($id);
     }
 }

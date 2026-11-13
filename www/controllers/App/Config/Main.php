@@ -51,11 +51,18 @@ class Main
         if (!defined('CAMERAS_TIMELAPSE_DIR')) {
             define('CAMERAS_TIMELAPSE_DIR', CAMERAS_DIR . '/timelapse');
         }
+        if (!defined('CAMERAS_ONVIF_DIR')) {
+            define('CAMERAS_ONVIF_DIR', CAMERAS_DIR . '/onvif');
+        }
         if (!defined('CAPTURES_DIR')) {
             define('CAPTURES_DIR', '/var/lib/motion');
         }
         if (!defined('GO2RTC_DIR')) {
             define('GO2RTC_DIR', DATA_DIR . '/go2rtc');
+        }
+        // Token used by the motion event scripts (bin/on_event_*) to authenticate on the API, generated at container startup
+        if (!defined('API_TOKEN_FILE')) {
+            define('API_TOKEN_FILE', DATA_DIR . '/.api-token');
         }
         if (!defined('DB_UPDATE_DONE_DIR')) {
             define('DB_UPDATE_DONE_DIR', DATA_DIR . '/update');

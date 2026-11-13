@@ -7,5 +7,6 @@ try {
         $userLoginController->login($_POST['username'], $_POST['password']);
     }
 } catch (Exception $e) {
-    $loginError = $_['output']['login_error'];
+    // Generic error message, or the too many attempts message
+    $loginError = htmlspecialchars($e->getMessage());
 }

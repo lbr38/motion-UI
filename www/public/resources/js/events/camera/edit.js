@@ -1,4 +1,11 @@
 /**
+ *  Event: show or hide the authentication fields in camera add / edit form
+ */
+$(document).on('change', '.basic-auth-switch', function () {
+    $('.basic-auth-fields').toggle($(this).is(':checked'));
+});
+
+/**
  *  Event: enable ONVIF param in camera edit form
  */
 $(document).on('click', '.form-param[param-name="onvif-enable"]', function () {
@@ -11,110 +18,107 @@ $(document).on('click', '.form-param[param-name="onvif-enable"]', function () {
 });
 
 /**
- *  Event: on URL or credentials change in camera edit form, fetch stream info (resolution, framerate, ...)
+ *  Last stream info request id, per stream ('main' or 'secondary')
+ *  Used to ignore the responses of outdated requests (URL or credentials changed again in the meantime)
+ */
+var streamInfoRequestId = {
+    'main': 0,
+    'secondary': 0
+};
+
+/**
+ *  Fetch stream info (resolution, framerate) from the URL of the specified stream ('main' or 'secondary')
  *  and fill the corresponding fields
  */
-$(document).on('change', '.form-param[param-name="main-stream-device"], .form-param[param-name="secondary-stream-device"], .form-param[param-name="username"], .form-param[param-name="password"]', function () {
+function fetchStreamInfo(stream)
+{
     const username = $('.form-param[param-name="username"]').val();
     const password = $('.form-param[param-name="password"]').val();
-    var mainStream = $('.form-param[param-name="main-stream-device"]').val();
-    var secondaryStream = $('.form-param[param-name="secondary-stream-device"]').val();
+    var url = $('.form-param[param-name="' + stream + '-stream-device"]').val();
 
-    if (mainStream) {
-        // Add a veil on the main stream fields and show loading icon
-        $('.form-param[param-name="main-stream-resolution"]').css('opacity', '0.5');
-        $('.form-param[param-name="main-stream-framerate"]').css('opacity', '0.5');
-        $('.main-stream-resolution-loading').removeClass('hide');
-        $('.main-stream-framerate-loading').removeClass('hide');
-
-        if (username && password) {
-            // Add username and password to the URL
-            mainStream = mainStream.replace('rtsp://', 'rtsp://' + encodeURIComponent(username) + ':' + encodeURIComponent(password) + '@');
-            mainStream = mainStream.replace('http://', 'http://' + encodeURIComponent(username) + ':' + encodeURIComponent(password) + '@');
-            mainStream = mainStream.replace('https://', 'https://' + encodeURIComponent(username) + ':' + encodeURIComponent(password) + '@');
-        }
-
-        ajaxRequest(
-            // Controller:
-            'camera/stream',
-            // Action:
-            'getInfo',
-            // Data:
-            {
-                url: mainStream
-            },
-            // Print success alert:
-            false,
-            // Print error alert:
-            false
-        ).then(function () {
-            // If width and height are returned, set the resolution field
-            if (jsonValue.message.width && jsonValue.message.height) {
-                $('.form-param[param-name="main-stream-resolution"]').val(jsonValue.message.width + 'x' + jsonValue.message.height);
-            }
-
-            // If frame rate is returned, set the framerate field
-            if (jsonValue.message.avg_frame_rate) {
-                // Calculate the frame rate by dividing the fraction and round the result
-                const parts = jsonValue.message.avg_frame_rate.split('/');
-                const frameRate = Math.round(parseFloat(parts[0]) / parseFloat(parts[1] || 1));
-                $('.form-param[param-name="main-stream-framerate"]').val(frameRate);
-            }
-        }).finally(function () {
-            // Remove the veil on the main stream fields and hide loading icon
-            $('.main-stream-resolution-loading').addClass('hide');
-            $('.main-stream-framerate-loading').addClass('hide');
-            $('.form-param[param-name="main-stream-resolution"]').css('opacity', '1');
-            $('.form-param[param-name="main-stream-framerate"]').css('opacity', '1');
-        });
+    if (!url) {
+        return;
     }
 
-    if (secondaryStream) {
-        // Add a veil on the secondary stream fields and show loading icon
-        $('.form-param[param-name="secondary-stream-resolution"]').css('opacity', '0.5');
-        $('.form-param[param-name="secondary-stream-framerate"]').css('opacity', '0.5');
-        $('.secondary-stream-resolution-loading').removeClass('hide');
-        $('.secondary-stream-framerate-loading').removeClass('hide');
+    const requestId = ++streamInfoRequestId[stream];
+    const resolutionField = $('.form-param[param-name="' + stream + '-stream-resolution"]');
+    const framerateField = $('.form-param[param-name="' + stream + '-stream-framerate"]');
 
-        if (username && password) {
-            // Add username and password to the URL
-            secondaryStream = secondaryStream.replace('rtsp://', 'rtsp://' + encodeURIComponent(username) + ':' + encodeURIComponent(password) + '@');
-            secondaryStream = secondaryStream.replace('http://', 'http://' + encodeURIComponent(username) + ':' + encodeURIComponent(password) + '@');
-            secondaryStream = secondaryStream.replace('https://', 'https://' + encodeURIComponent(username) + ':' + encodeURIComponent(password) + '@');
+    // Add a veil on the stream fields and show loading icon
+    resolutionField.css('opacity', '0.5');
+    framerateField.css('opacity', '0.5');
+    $('.' + stream + '-stream-resolution-loading').removeClass('hide');
+    $('.' + stream + '-stream-framerate-loading').removeClass('hide');
+
+    if (username && password) {
+        // Add username and password to the URL
+        const credentials = encodeURIComponent(username) + ':' + encodeURIComponent(password) + '@';
+        url = url.replace('rtsp://', 'rtsp://' + credentials);
+        url = url.replace('http://', 'http://' + credentials);
+        url = url.replace('https://', 'https://' + credentials);
+    }
+
+    ajaxRequest(
+        // Controller:
+        'camera/stream',
+        // Action:
+        'getInfo',
+        // Data:
+        {
+            url: url
+        },
+        // Print success alert:
+        false,
+        // Print error alert:
+        false
+    ).then(function () {
+        // Ignore the response if a newer request has been sent for this stream
+        if (requestId !== streamInfoRequestId[stream]) {
+            return;
         }
 
-        ajaxRequest(
-            // Controller:
-            'camera/stream',
-            // Action:
-            'getInfo',
-            // Data:
-            {
-                url: secondaryStream
-            },
-            // Print success alert:
-            false,
-            // Print error alert:
-            false
-        ).then(function () {
-            // If width and height are returned, set the resolution field
-            if (jsonValue.message.width && jsonValue.message.height) {
-                $('.form-param[param-name="secondary-stream-resolution"]').val(jsonValue.message.width + 'x' + jsonValue.message.height);
-            }
+        // If width and height are returned, set the resolution field
+        if (jsonValue.message.width && jsonValue.message.height) {
+            resolutionField.val(jsonValue.message.width + 'x' + jsonValue.message.height);
+        }
 
-            // If frame rate is returned, set the framerate field
-            if (jsonValue.message.avg_frame_rate) {
-                // Calculate the frame rate by dividing the fraction and round the result
-                const parts = jsonValue.message.avg_frame_rate.split('/');
-                const frameRate = Math.round(parseFloat(parts[0]) / parseFloat(parts[1] || 1));
-                $('.form-param[param-name="secondary-stream-framerate"]').val(frameRate);
-            }
-        }).finally(function () {
-            // Remove the veil on the secondary stream fields and hide loading icon
-            $('.secondary-stream-resolution-loading').addClass('hide');
-            $('.secondary-stream-framerate-loading').addClass('hide');
-            $('.form-param[param-name="secondary-stream-resolution"]').css('opacity', '1');
-            $('.form-param[param-name="secondary-stream-framerate"]').css('opacity', '1');
-        });
-    }
+        // If frame rate is returned, set the framerate field
+        if (jsonValue.message.avg_frame_rate) {
+            // Calculate the frame rate by dividing the fraction and round the result
+            const parts = jsonValue.message.avg_frame_rate.split('/');
+            const frameRate = Math.round(parseFloat(parts[0]) / parseFloat(parts[1] || 1));
+            framerateField.val(frameRate);
+        }
+    }).catch(function () {
+        // Stream info could not be retrieved (unreachable URL, timeout...), keep the current values
+    }).finally(function () {
+        // Only the latest request removes the veil and the loading icon
+        if (requestId !== streamInfoRequestId[stream]) {
+            return;
+        }
+
+        // Remove the veil on the stream fields and hide loading icon
+        $('.' + stream + '-stream-resolution-loading').addClass('hide');
+        $('.' + stream + '-stream-framerate-loading').addClass('hide');
+        resolutionField.css('opacity', '1');
+        framerateField.css('opacity', '1');
+    });
+}
+
+/**
+ *  Event: on stream URL change in camera add / edit form, fetch the info of this stream only
+ */
+$(document).on('change', '.form-param[param-name="main-stream-device"]', function () {
+    fetchStreamInfo('main');
+});
+$(document).on('change', '.form-param[param-name="secondary-stream-device"]', function () {
+    fetchStreamInfo('secondary');
+});
+
+/**
+ *  Event: on credentials change in camera add / edit form, fetch the info of both streams
+ */
+$(document).on('change', '.form-param[param-name="username"], .form-param[param-name="password"]', function () {
+    fetchStreamInfo('main');
+    fetchStreamInfo('secondary');
 });

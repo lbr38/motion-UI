@@ -1,21 +1,29 @@
 <?php
+use Controllers\Utils\Validate;
+
 $mymotionEvent = new \Controllers\Motion\Event();
 $mycamera = new \Controllers\Camera\Camera();
 $mypermission = new \Controllers\User\Permission();
 $reloadableTableOffset = 0;
 
-// Get date from cookies if there are, else set today's date
-if (empty($_COOKIE['event-date']) or $_COOKIE['event-date'] == DATE_YMD) {
+// Get date from cookies if there are (and valid), else set today's date
+if (empty($_COOKIE['event-date']) or $_COOKIE['event-date'] == DATE_YMD or !Validate::isDate($_COOKIE['event-date'])) {
     $eventDate = DATE_YMD;
-    $eventDateTitle = 'TODAY';
+    $eventDateTitle = __('TODAY');
 } else {
     $eventDate = $_COOKIE['event-date'];
     $eventDateTitle = $eventDate;
 }
 
-// If there are cameras filter in cookies, get them as an array, else get all cameras ids as an array
-if (!empty($_COOKIE['tmp/events-filter-cameras'])) {
-    $cameras = explode(',', $_COOKIE['tmp/events-filter-cameras']);
+// If there are cameras filter in cookies, get them as an array of integers (the cookie is user controlled), else get all cameras ids as an array
+$camerasFilter = [];
+
+if (!empty($_COOKIE['tmp/events-filter-cameras']) and is_string($_COOKIE['tmp/events-filter-cameras'])) {
+    $camerasFilter = array_values(array_filter(array_map('intval', explode(',', $_COOKIE['tmp/events-filter-cameras']))));
+}
+
+if (!empty($camerasFilter)) {
+    $cameras = $camerasFilter;
 } else {
     $cameras = $mycamera->getCamerasIds();
 }

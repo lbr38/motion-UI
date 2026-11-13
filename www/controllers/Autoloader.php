@@ -15,6 +15,11 @@ class Autoloader
         $this->register();
 
         /**
+         *  Load translation functions
+         */
+        require_once(ROOT . '/controllers/App/Lang/functions.php');
+
+        /**
          *  Load minimal components
          *  Useful for login/logout
          */
@@ -60,6 +65,16 @@ class Autoloader
             \Controllers\App\Config\Main::get();
             \Controllers\App\Config\Settings::get();
             \Controllers\App\Structure\Directory::create();
+        }
+
+        /**
+         *  Load components for the requests authorization (nginx auth_request, see public/auth.php)
+         *  Only the main configuration is needed: this is called before serving each stream, media file, etc.
+         */
+        if ($level == 'auth') {
+            \Controllers\App\Config\Properties::get();
+            \Controllers\App\Config\Main::get();
+            return;
         }
 
         if (__LOAD_SETTINGS_ERROR > 0) {

@@ -8,6 +8,7 @@ namespace Controllers\Websocket;
 require ROOT . '/libs/vendor/autoload.php';
 
 use Exception;
+use JsonException;
 use Ratchet\MessageComponentInterface;
 use Ratchet\ConnectionInterface;
 
@@ -17,6 +18,9 @@ use Ratchet\ConnectionInterface;
 class Socket extends WebsocketServer implements MessageComponentInterface
 {
     protected $clients;
+
+    // Maximum message size before JSON decoding. Here it is set to 4MB.
+    private const MAX_MESSAGE_SIZE = 4 * 1024 * 1024;
 
     /**
      *  Initialize socket
@@ -78,13 +82,26 @@ class Socket extends WebsocketServer implements MessageComponentInterface
      */
     public function onMessage(ConnectionInterface $conn, $message)
     {
+        // Reject oversized messages before decoding them
+        if (strlen($message) > self::MAX_MESSAGE_SIZE) {
+            $this->log('[connection #' . $conn->resourceId . '] Websocket message is too large');
+            $conn->close();
+            return;
+        }
+
         /**
          *  Decode JSON message
          */
         try {
-            $message = json_decode($message, true);
-        } catch (Exception $e) {
+            $message = json_decode($message, true, 512, JSON_THROW_ON_ERROR);
+        } catch (JsonException $e) {
             $this->log('[connection #' . $conn->resourceId . '] Error while decoding message: ' . $e->getMessage());
+            return;
+        }
+
+        // Expect a JSON object decoded as an associative array
+        if (!is_array($message)) {
+            $this->log('[connection #' . $conn->resourceId . '] Websocket message must be a JSON object');
             return;
         }
 
@@ -93,11 +110,12 @@ class Socket extends WebsocketServer implements MessageComponentInterface
          */
         if (!empty($message['connection-type'])) {
             // Connection type must be either 'browser-client' or 'android-client'
-            if (!in_array($message['connection-type'], array('browser-client', 'android-client'))) {
-                $this->log('[connection #' . $conn->resourceId . '] Invalid connection type: ' . $message['connection-type']);
+            if (!in_array($message['connection-type'], array('browser-client', 'android-client'), true)) {
+                $this->log('[connection #' . $conn->resourceId . '] Invalid connection type');
 
                 // Close connection
                 $conn->close();
+                return;
             }
 
             // Set connection type in database

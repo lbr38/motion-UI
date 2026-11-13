@@ -284,6 +284,17 @@ class Connection extends SQLite3
         }
 
         /**
+         *  Generate login_attempts table if not exists (failed local authentications, used to prevent brute force)
+         */
+        $this->exec("CREATE TABLE IF NOT EXISTS login_attempts (
+        Id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+        Username VARCHAR(255) NOT NULL,
+        Ip VARCHAR(45) NOT NULL,
+        Timestamp INTEGER NOT NULL)");
+
+        $this->exec("CREATE INDEX IF NOT EXISTS login_attempts_index ON login_attempts (Username, Ip, Timestamp)");
+
+        /**
          *  Generate layout_container_state table if not exists
          */
         $this->exec("CREATE TABLE IF NOT EXISTS layout_container_state (

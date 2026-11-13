@@ -14,7 +14,7 @@ class Add extends Camera
     public function add(array $params): void
     {
         if (!IS_ADMIN) {
-            throw new Exception('You are not allowed to add a new camera');
+            throw new Exception(__('You are not allowed to add a new camera'));
         }
 
         $cameraStreamController = new \Controllers\Camera\Stream();
@@ -26,12 +26,18 @@ class Add extends Camera
         /**
          *  Check that minimal required parameters are set
          */
+        $this->checkParamsSet($params, ['name', 'main-stream-device', 'main-stream-resolution', 'main-stream-framerate', 'username', 'password', 'motion-detection-enable']);
+
         Param\Name::check($params['name']);
         Param\Device::check($params['main-stream-device']);
         Param\Resolution::check($params['main-stream-resolution']);
         Param\Framerate::check($params['main-stream-framerate']);
         Param\BasicAuthUsername::check($params['username']);
         Param\BasicAuthPassword::check($params['password']);
+
+        if (!in_array($params['motion-detection-enable'] ?? '', ['true', 'false'], true)) {
+            throw new Exception(__('Invalid parameter'));
+        }
 
         /**
          *  Get camera configuration template
@@ -65,7 +71,7 @@ class Add extends Camera
         $id = $this->model->getLastInsertRowID();
 
         if (empty($id)) {
-            throw new Exception('Could not retrieve camera Id');
+            throw new Exception(__('Could not retrieve camera Id'));
         }
 
         /**

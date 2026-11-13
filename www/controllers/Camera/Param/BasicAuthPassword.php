@@ -14,8 +14,8 @@ class BasicAuthPassword
         /**
          *  Check that URL does not contain invalid characters
          */
-        if (str_contains($password, "'") || str_contains($password, '"') || str_contains($password, '`') || str_contains($password, "\\") || str_contains($password, "/") || str_contains($password, '<') || str_contains($password, '>')) {
-            throw new Exception('Password contains invalid characters');
+        if (str_contains($password, "'") || str_contains($password, '"') || str_contains($password, '`') || str_contains($password, "\\") || str_contains($password, "/") || str_contains($password, '<') || str_contains($password, '>') || preg_match('/[\x00-\x1F\x7F]/', $password)) {
+            throw new Exception(__('Password contains invalid characters'));
         }
     }
 }
