@@ -34,6 +34,42 @@ class Permission
     }
 
     /**
+     *  Return the Ids of the cameras the current user (session) is allowed to access
+     *  Not to be used for administrators, who can access all cameras
+     */
+    public function getCurrentUserCamerasAccess(): array
+    {
+        if (empty($_SESSION['id'])) {
+            return [];
+        }
+
+        try {
+            $permissions = $this->get($_SESSION['id']);
+        } catch (Exception $e) {
+            return [];
+        }
+
+        if (empty($permissions['cameras_access']) or !is_array($permissions['cameras_access'])) {
+            return [];
+        }
+
+        return array_values(array_map('intval', $permissions['cameras_access']));
+    }
+
+    /**
+     *  Return true if the current user (session) is allowed to access the specified camera
+     *  Administrators can access all cameras, other users only the cameras they have been granted access to
+     */
+    public function hasCameraAccess(int $cameraId): bool
+    {
+        if (IS_ADMIN) {
+            return true;
+        }
+
+        return in_array($cameraId, $this->getCurrentUserCamerasAccess(), true);
+    }
+
+    /**
      *  Set user permissions
      */
     private function set(int $id, string $permissions): void
@@ -57,14 +93,14 @@ class Permission
         $permissions = ['cameras_access' => []];
 
         if (!IS_ADMIN) {
-            throw new Exception('You are not allowed to execute this action.');
+            throw new Exception(__('You are not allowed to execute this action.'));
         }
 
         /**
          *  Check that user exists
          */
         if (!$this->userController->existsId($id)) {
-            throw new Exception('User does not exist');
+            throw new Exception(__('User does not exist'));
         }
 
         try {
@@ -92,7 +128,7 @@ class Permission
              */
             $this->set($id, $permissions);
         } catch (Exception $e) {
-            throw new Exception('Could not grant camera access: ' . $e->getMessage());
+            throw new Exception(sprintf(__('Could not grant camera access: %s'), $e->getMessage()));
         }
     }
 }

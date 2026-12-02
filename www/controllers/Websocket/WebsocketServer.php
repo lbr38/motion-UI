@@ -41,7 +41,9 @@ class WebsocketServer
                     $this->socket
                 )
             ),
-            $port
+            $port,
+            // Bind to loopback only: the service is only meant to be reached through the nginx reverse proxy
+            '127.0.0.1'
         );
 
         /**

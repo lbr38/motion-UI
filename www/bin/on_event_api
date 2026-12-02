@@ -1,0 +1,29 @@
+#!/bin/bash
+# Common functions for the motion event scripts (on_event_start, on_event_end, on_event_file)
+# Sends the events to the motion-UI API, authenticated with the token generated at container startup
+
+API_URL="http://127.0.0.1:8080/api/v1"
+API_TOKEN_FILE="/var/lib/motionui/.api-token"
+
+# Escape a string to be used as a JSON string value
+json_escape()
+{
+    local value="$1"
+    value="${value//\\/\\\\}"
+    value="${value//\"/\\\"}"
+    value="${value//$'\n'/\\n}"
+    value="${value//$'\r'/\\r}"
+    value="${value//$'\t'/\\t}"
+    printf '%s' "$value"
+}
+
+# Send a request to the API
+# $1: method, $2: route (e.g. event/new), $3: JSON data
+api_request()
+{
+    /usr/bin/curl -sS -X "$1" \
+        -H "Authorization: Bearer $(cat "$API_TOKEN_FILE" 2>/dev/null)" \
+        -H "Content-Type: application/json" \
+        -d "$3" \
+        "$API_URL/$2"
+}

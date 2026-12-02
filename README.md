@@ -45,6 +45,13 @@ A web interface to manage your own NVR with <a href="https://github.com/Motion-P
 - **Network cameras** (RTSP, HTTP, etc.)
 - **USB cameras**
 
+## 🌐 Languages
+
+Motion-UI is available in the following languages, automatically selected from the browser language (English by default):
+
+🇬🇧 English 🇫🇷 French 🇩🇪 German 🇪🇸 Spanish 🇮🇹 Italian 🇧🇷 Portuguese 🇳🇱 Dutch
+
+
 ## 📦 Requirements
 
 ### Hardware

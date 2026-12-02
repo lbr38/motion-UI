@@ -14,8 +14,8 @@ class BasicAuthUsername
         /**
          *  Check that URL does not contain invalid characters
          */
-        if (str_contains($username, "'") || str_contains($username, '"') || str_contains($username, '`') || str_contains($username, "\\") || str_contains($username, '<') || str_contains($username, '>')) {
-            throw new Exception('Username contains invalid characters');
+        if (str_contains($username, "'") || str_contains($username, '"') || str_contains($username, '`') || str_contains($username, "\\") || str_contains($username, '<') || str_contains($username, '>') || preg_match('/[\x00-\x1F\x7F]/', $username)) {
+            throw new Exception(__('Username contains invalid characters'));
         }
     }
 }

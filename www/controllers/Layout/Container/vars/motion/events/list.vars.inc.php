@@ -2,6 +2,6 @@
 $motionEventController = new \Controllers\Motion\Event();
 
 // Get total unseen events
-$unseenEventsTotal = $motionEventController->getUnseenCount();
+$unseenEventsTotal = $motionEventController->getCurrentUserUnseenCount();
 
 unset($motionEventController);

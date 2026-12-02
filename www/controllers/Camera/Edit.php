@@ -16,14 +16,14 @@ class Edit extends Camera
         $go2rtcStreams = [];
 
         if (!IS_ADMIN) {
-            throw new Exception('You are not allowed to edit camera settings');
+            throw new Exception(__('You are not allowed to edit camera settings'));
         }
 
         /**
          *  Check that camera Id exist
          */
         if (!$this->existId($id)) {
-            throw new Exception('Camera does not exist');
+            throw new Exception(__('Camera does not exist'));
         }
 
         /**
@@ -57,12 +57,24 @@ class Edit extends Camera
         /**
          *  Check that minimal required parameters are set
          */
+        $this->checkParamsSet($params, [
+            'name', 'main-stream-device', 'main-stream-resolution', 'main-stream-framerate', 'main-stream-rotate',
+            'main-stream-text-left', 'main-stream-text-right', 'main-stream-timestamp-left', 'main-stream-timestamp-right',
+            'secondary-stream-device', 'secondary-stream-resolution', 'secondary-stream-framerate',
+            'username', 'password', 'onvif-enable', 'onvif-port', 'monitoring-enable',
+            'stream-technology', 'motion-detection-enable', 'timelapse-enable'
+        ]);
+
         Param\Name::check($params['name']);
         // Main stream
         Param\Device::check($params['main-stream-device']);
         Param\Resolution::check($params['main-stream-resolution']);
         Param\Framerate::check($params['main-stream-framerate']);
         Param\Rotate::check($params['main-stream-rotate']);
+        Param\Text::check($params['main-stream-text-left']);
+        Param\Text::check($params['main-stream-text-right']);
+        Param\Text::check($params['main-stream-timestamp-left']);
+        Param\Text::check($params['main-stream-timestamp-right']);
         // Secondary stream
         Param\Device::check($params['secondary-stream-device'], false);
         Param\Resolution::check($params['secondary-stream-resolution']);
@@ -72,6 +84,12 @@ class Edit extends Camera
         Param\BasicAuthPassword::check($params['password']);
         Param\OnvifEnable::check($params['onvif-enable']);
         Param\OnvifPort::check($params['onvif-port']);
+        // Stream technology, motion detection and timelapse: only allowed values
+        if (!in_array($params['stream-technology'] ?? '', ['mse', 'webrtc', 'mjpeg'], true)
+            or !in_array($params['motion-detection-enable'] ?? '', ['true', 'false'], true)
+            or !in_array($params['timelapse-enable'] ?? '', ['true', 'false'], true)) {
+            throw new Exception(__('Invalid parameter'));
+        }
         // Monitoring
         Param\MonitoringEnable::check($params['monitoring-enable']);
         // Check that monitoring recipients are valid emails
@@ -118,18 +136,18 @@ class Edit extends Camera
         if ($params['onvif-enable'] == 'true') {
             // If the Url is a device, it cannot be moved
             if (preg_match('#/dev/video#', $configuration['main-stream']['device'])) {
-                throw new Exception('Device camera are not movable');
+                throw new Exception(__('Device cameras are not movable'));
             }
 
             // Parse camera URL to extract IP/hostname
             $parsedUrl = parse_url($configuration['main-stream']['device']);
 
             if ($parsedUrl === false or empty($parsedUrl)) {
-                throw new Exception('Could not retrieve camera IP from URL');
+                throw new Exception(__('Could not retrieve camera IP from URL'));
             }
 
             if (empty($parsedUrl['host'])) {
-                throw new Exception('Could not determine camera IP from URL');
+                throw new Exception(__('Could not determine camera IP from URL'));
             }
 
             $cameraIp = $parsedUrl['host'];

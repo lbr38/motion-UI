@@ -23,6 +23,11 @@ class Api
         }
 
         /**
+         *  Authenticate the request
+         */
+        $this->authenticate();
+
+        /**
          *  Get method
          */
         $this->method = $_SERVER['REQUEST_METHOD'];
@@ -48,7 +53,7 @@ class Api
         /**
          *  Get route from URI
          */
-        $this->route = $this->uri[3];
+        $this->route = $this->uri[3] ?? '';
 
         /**
          *  Quit if autoload has encountered any error
@@ -67,6 +72,28 @@ class Api
         }
         if (empty($_SERVER['REQUEST_URI'])) {
             throw new Exception('No route specified.');
+        }
+    }
+
+    /**
+     *  Authenticate the request with the API token
+     *  The API is only meant to be used by the motion event scripts (bin/on_event_*), which send the token generated
+     *  at container startup in the Authorization header: "Authorization: Bearer <token>"
+     */
+    private function authenticate(): void
+    {
+        if (empty($_SERVER['HTTP_AUTHORIZATION']) or !str_starts_with($_SERVER['HTTP_AUTHORIZATION'], 'Bearer ')) {
+            self::returnError(401, 'Authentication required.');
+        }
+
+        if (!is_readable(API_TOKEN_FILE)) {
+            self::returnError(503, 'API token is not configured. Please restart the container.');
+        }
+
+        $token = trim(file_get_contents(API_TOKEN_FILE));
+
+        if (empty($token) or !hash_equals($token, substr($_SERVER['HTTP_AUTHORIZATION'], 7))) {
+            self::returnError(401, 'Invalid API token.');
         }
     }
 

@@ -5,6 +5,7 @@ namespace Controllers\Motion;
 use Exception;
 use Controllers\Mail;
 use Controllers\Utils\Convert;
+use Controllers\Utils\Validate;
 use Controllers\Filesystem\Directory;
 
 class Event
@@ -21,12 +22,25 @@ class Event
     }
 
     /**
+     *  Check that the specified motion event Id is valid
+     *  Motion event Ids are only made of digits, but letters, hyphens and underscores are tolerated
+     */
+    private function checkEventId(string $motionEventId): void
+    {
+        if (empty($motionEventId) or !Validate::alphaNumericHyphen($motionEventId)) {
+            throw new Exception(__('Invalid event Id'));
+        }
+    }
+
+    /**
      *  Add a new event to database
      */
     public function new(string $motionEventId, int $motionEventIdShort, int $cameraId)
     {
         $dateStart = date('Y-m-d');
         $timeStart = date('H:i:s');
+
+        $this->checkEventId($motionEventId);
 
         /**
          *  Check if event already exists
@@ -59,6 +73,8 @@ class Event
      */
     public function end(string $motionEventId)
     {
+        $this->checkEventId($motionEventId);
+
         $this->model->end($motionEventId);
 
         /**
@@ -70,10 +86,21 @@ class Event
 
     /**
      *  Acquit all events
+     *  Non-administrators can only acquit the events of the cameras they are allowed to access
      */
     public function acquitAll()
     {
-        $this->model->acquitAll();
+        if (IS_ADMIN) {
+            $this->model->acquitAll();
+            return;
+        }
+
+        $permissionController = new \Controllers\User\Permission();
+        $cameras = $permissionController->getCurrentUserCamerasAccess();
+
+        if (!empty($cameras)) {
+            $this->model->acquitAll($cameras);
+        }
     }
 
     /**
@@ -93,6 +120,25 @@ class Event
     }
 
     /**
+     *  Return total unseen events count of the cameras the current user is allowed to access
+     */
+    public function getCurrentUserUnseenCount(): int
+    {
+        if (IS_ADMIN) {
+            return (int) $this->model->getUnseenCount();
+        }
+
+        $count = 0;
+        $permissionController = new \Controllers\User\Permission();
+
+        foreach ($permissionController->getCurrentUserCamerasAccess() as $cameraId) {
+            $count += (int) $this->model->getUnseenCount($cameraId);
+        }
+
+        return $count;
+    }
+
+    /**
      *  Attach a file to an event
      */
     public function attachFile(string $motionEventId, string $file, int $width, int $height, int $fps, int $changed_pixels)
@@ -103,25 +149,32 @@ class Event
         $date = date('Y-m-d');
         $time = date('H:i');
 
+        $this->checkEventId($motionEventId);
+
         /**
-         *  Check that provided file is valid (must be in captures directory)
+         *  Check that provided file is valid (must exist and be in captures directory)
+         *  Then only use the resolved path, so that the checked path and the used path are the same
          */
-        if (!preg_match('#^' . CAPTURES_DIR . '#', realpath($file))) {
-            throw new Exception('The specified file is invalid.');
+        $realpath = realpath($file);
+
+        if ($realpath === false or !str_starts_with($realpath, CAPTURES_DIR . '/') or !is_file($realpath)) {
+            throw new Exception(__('The specified file is invalid.'));
         }
+
+        $file = $realpath;
 
         /**
          *  File must be a picture or a movie
          */
         if (!preg_match('/\.(jpg|jpeg|mp4|mov|mkv|webm)$/', $file)) {
-            throw new Exception('The specified file extension is not allowed.');
+            throw new Exception(__('The specified file extension is not allowed.'));
         }
 
         /**
          *  Check that MIME type is valid
          */
         if (!in_array(mime_content_type($file), ['image/jpeg', 'video/mp4', 'video/quicktime', 'video/x-matroska', 'video/webm'])) {
-            throw new Exception('The specified file MIME type is not allowed.');
+            throw new Exception(__('The specified file MIME type is not allowed.'));
         }
 
         /**
@@ -136,11 +189,11 @@ class Event
             /**
              *  Create thumbnail if not already exist
              */
-            if (!file_exists($file . '.thumbnail')) {
+            if (!file_exists($file . '.thumbnail.avif')) {
                 /**
                  *  First, get the duration of the movie
                  */
-                $myprocess = new \Controllers\Process("/usr/bin/mediainfo --Output='General;%Duration%' " . $file);
+                $myprocess = new \Controllers\Process("/usr/bin/mediainfo --Output='General;%Duration%' " . escapeshellarg($file));
                 $myprocess->execute();
                 $output = $myprocess->getOutput();
                 $myprocess->close();
@@ -159,7 +212,7 @@ class Event
                     /**
                      *  Create thumbnail at the middle of the movie
                      */
-                    $myprocess = new \Controllers\Process('/usr/bin/ffmpeg -loglevel error -ss ' . gmdate("H:i:s", $totalSeconds / 2) . ' -i ' . $file . ' -vf "scale=320:320:force_original_aspect_ratio=decrease" -frames:v 1 -c:v libsvtav1 -preset 8 -threads 1 -crf 32 ' . $file . '.thumbnail.avif');
+                    $myprocess = new \Controllers\Process('/usr/bin/ffmpeg -loglevel error -ss ' . gmdate("H:i:s", (int) ($totalSeconds / 2)) . ' -i ' . escapeshellarg($file) . ' -vf "scale=320:320:force_original_aspect_ratio=decrease" -frames:v 1 -c:v libsvtav1 -preset 8 -threads 1 -crf 32 ' . escapeshellarg($file . '.thumbnail.avif'));
                     $myprocess->execute();
                     $output = $myprocess->getOutput();
                     $myprocess->close();
@@ -292,7 +345,7 @@ class Event
 
         foreach ($cameras as $cameraId) {
             if (!is_numeric($cameraId)) {
-                throw new Exception('Invalid camera Id: ' . $cameraId);
+                throw new Exception(sprintf(__('Invalid camera Id: %s'), $cameraId));
             }
 
             $files = array_merge($files, $this->model->getFilesByDateAndCamera($date, $cameraId));
@@ -315,6 +368,14 @@ class Event
     public function getTotalFileByDate(string $date)
     {
         return count($this->model->getFilesByDate($date));
+    }
+
+    /**
+     *  Return events start date and time, with their recorded files count, between dates (included)
+     */
+    public function getBetweenDateWithFilesCount(string $dateStart, string $dateEnd): array
+    {
+        return $this->model->getBetweenDateWithFilesCount($dateStart, $dateEnd);
     }
 
     /**
@@ -350,7 +411,7 @@ class Event
          *  File Id must be numeric
          */
         if (!is_numeric($fileId)) {
-            throw new Exception('The specified file is invalid.');
+            throw new Exception(__('The specified file is invalid.'));
         }
 
         return $this->model->getFilePath($fileId);
@@ -363,14 +424,36 @@ class Event
     {
         $totalSize = 0;
 
+        // Date is used to build paths
+        Validate::date($date);
+
+        /**
+         *  Non-administrators can only get the size of the cameras they are allowed to access
+         */
+        if (!IS_ADMIN) {
+            $permissionController = new \Controllers\User\Permission();
+            $camerasAccess = $permissionController->getCurrentUserCamerasAccess();
+
+            if (empty($cameras)) {
+                $cameras = $camerasAccess;
+            } else {
+                $cameras = array_intersect(array_map('intval', $cameras), $camerasAccess);
+            }
+
+            // No camera accessible
+            if (empty($cameras)) {
+                return Convert::sizeToHuman(0);
+            }
+        }
+
         if (!file_exists(CAPTURES_DIR)) {
-            throw new Exception('No captures directory found');
+            throw new Exception(__('No captures directory found'));
         }
 
         if (!empty($cameras)) {
             foreach ($cameras as $cameraId) {
                 if (!is_numeric($cameraId)) {
-                    throw new Exception('Invalid camera Id: ' . $cameraId);
+                    throw new Exception(sprintf(__('Invalid camera Id: %s'), $cameraId));
                 }
 
                 if (is_dir(CAPTURES_DIR . '/camera-' . $cameraId . '/' . $date)) {
@@ -405,11 +488,11 @@ class Event
     {
         // TODO: add a permission for usage users to delete or not files
         if (!IS_ADMIN) {
-            throw new Exception('You are not allowed to delete files');
+            throw new Exception(__('You are not allowed to delete files'));
         }
 
         if (empty($filesId)) {
-            throw new Exception('No file has been specified');
+            throw new Exception(__('No file has been specified'));
         }
 
         foreach ($filesId as $fileId) {
@@ -422,14 +505,14 @@ class Event
              *  Check that file is writeable
              */
             if (!is_writeable($filePath)) {
-                throw new Exception('File <b>' . $filePath . '</b> is not writeable');
+                throw new Exception(sprintf(__('File %s is not writeable'), '<b>' . $filePath . '</b>'));
             }
 
             /**
              *  Delete file
              */
             if (!unlink($filePath)) {
-                throw new Exception('Could not delete file <b>' . $filePath . '</b>');
+                throw new Exception(sprintf(__('Could not delete file %s'), '<b>' . $filePath . '</b>'));
             }
         }
     }

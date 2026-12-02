@@ -1,18 +1,38 @@
 <?php
 namespace Controllers\User;
 
+use Controllers\App\Session;
 use Controllers\Utils\Validate;
 use Exception;
 
 class Login extends User
 {
     /**
+     *  Maximum number of failed local authentications for a username from an IP address, during the specified period
+     */
+    private const MAX_FAILED_LOGINS = 10;
+    private const FAILED_LOGINS_PERIOD = 15; // minutes
+
+    /**
      *  Login local user
      */
     public function login(string $username, string $password): void
     {
+        $loginModel = new \Models\User\Login();
+        $ip = $_SERVER['REMOTE_ADDR'] ?? '';
+        $since = time() - (self::FAILED_LOGINS_PERIOD * 60);
+
         try {
             $username = Validate::string($username);
+
+            // Clean up expired failed login attempts
+            $loginModel->cleanFailedAttempts($since);
+
+            // Refuse authentication if too many failed attempts have been made recently (prevents brute force)
+            if ($loginModel->countFailedAttempts($username, $ip, $since) >= self::MAX_FAILED_LOGINS) {
+                $tooManyAttempts = true;
+                throw new Exception('Too many failed attempts');
+            }
 
             /**
              *  Get user Id from username
@@ -23,7 +43,7 @@ class Login extends User
              *  If no matching user has been found, throw an exception
              */
             if (empty($id)) {
-                throw new Exception('Unknown login');
+                throw new Exception(__('Unknown login'));
             }
 
             /**
@@ -36,24 +56,24 @@ class Login extends User
              */
             $informations = $this->get($id);
 
-            /**
-             *  Starting session
-             */
-            session_start([
-                'cookie_secure'   => (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on'),
-                'cookie_httponly' => true,
-            ]);
+            // Successful authentication: forget the previous failed attempts
+            $loginModel->clearFailedAttempts($username, $ip);
+
+            // Generate a new session Id now that the user is authenticated (prevents session fixation)
+            Session::regenerate();
 
             /**
              *  Saving user informations in session variables
              */
-            $_SESSION['username']   = $username;
-            $_SESSION['id']         = $informations['userId'];
-            $_SESSION['role']       = $informations['Role_name'];
-            $_SESSION['first_name'] = $informations['First_name'];
-            $_SESSION['last_name']  = $informations['Last_name'];
-            $_SESSION['email']      = $informations['Email'];
-            $_SESSION['type']       = 'local';
+            Session::set([
+                'username'   => $username,
+                'id'         => $informations['userId'],
+                'role'       => $informations['Role_name'],
+                'first_name' => $informations['First_name'],
+                'last_name'  => $informations['Last_name'],
+                'email'      => $informations['Email'],
+                'type'       => 'local',
+            ]);
 
             /**
              *  Delete 'logout' cookie if it exists
@@ -72,9 +92,9 @@ class Login extends User
             }
 
             /**
-             *  If an 'origin' cookie exists then redirect the user to the specified URI
+             *  If an 'origin' cookie exists then redirect the user to the specified URI (only a local path)
              */
-            if (!empty($_COOKIE['origin'])) {
+            if (!empty($_COOKIE['origin']) and self::localPath($_COOKIE['origin'])) {
                 if ($_COOKIE['origin'] != '/logout') {
                     header('Location: ' . $_COOKIE['origin']);
                     exit();
@@ -88,10 +108,26 @@ class Login extends User
 
             exit();
         } catch (Exception $e) {
+            // Record the failed attempt
+            $loginModel->addFailedAttempt($username, $ip, time());
+
+            if (isset($tooManyAttempts)) {
+                throw new Exception(sprintf(__('Too many failed login attempts, please try again in %d minutes'), self::FAILED_LOGINS_PERIOD));
+            }
+
             /**
              *  Throw back an exception with generic message to display on login page
              */
-            throw new Exception('Invalid login and/or password');
+            throw new Exception(__('Invalid login and/or password'));
         }
+    }
+
+    /**
+     *  Return true if the specified URI is a local path of the application
+     *  Prevents redirecting the user to another site (e.g. '//evil.com', '/\\evil.com')
+     */
+    private static function localPath(string $uri): bool
+    {
+        return (bool) preg_match('#^/(?![/\\\\])[a-zA-Z0-9/_.~%-]*$#', $uri);
     }
 }

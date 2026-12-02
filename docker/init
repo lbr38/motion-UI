@@ -77,13 +77,16 @@ if [ ! -f "$GO2RTC_DIR/.htpasswd" ]; then
     echo "Password: $PASSWORD"
 fi
 
+# Generate the API token if not exists
+# Used by the motion event scripts (/usr/lib/motion/on_event_*) to authenticate on the motion-UI API
+if [ ! -f "$DATA_DIR/.api-token" ]; then
+    API_TOKEN=$(cat /dev/urandom | tr -dc 'a-zA-Z0-9' | fold -w 64 | head -n 1)
+    printf '%s' "$API_TOKEN" > "$DATA_DIR/.api-token"
+    unset API_TOKEN
+fi
+
 # If branch is devel
 if [ "$BRANCH" == "devel" ];then
-    # Create directory for XDebug
-    mkdir -p /tmp/xdebug
-    chown www-data:www-data /tmp/xdebug
-    chmod 770 /tmp/xdebug
-
     # Create .devel file
     touch "$WWW_DIR/.devel"
 fi

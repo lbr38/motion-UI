@@ -49,7 +49,7 @@ class Directory
             return true;
         }
 
-        $myprocess = new \Controllers\Process('/usr/bin/rm -rf "' . $directoryPath . '"');
+        $myprocess = new \Controllers\Process('/usr/bin/rm -rf ' . escapeshellarg($directoryPath));
         $myprocess->execute();
         $myprocess->close();
 

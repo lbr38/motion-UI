@@ -18,6 +18,10 @@ class Motion
      */
     public function startStop(string $status)
     {
+        if (!IS_ADMIN) {
+            throw new Exception(__('You are not allowed to execute this action.'));
+        }
+
         if ($status == 'start') {
             if (!file_exists(DATA_DIR . '/start-motion.request')) {
                 touch(DATA_DIR . '/start-motion.request');

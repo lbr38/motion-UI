@@ -9,7 +9,7 @@ class Logout
         // Destroy the current session and redirect to the login page
 
         // Start the session
-        session_start();
+        \Controllers\App\Session::start();
 
         // Reset the session array
         $_SESSION = [];

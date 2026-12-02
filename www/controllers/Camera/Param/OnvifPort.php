@@ -15,8 +15,8 @@ class OnvifPort
             return;
         }
 
-        if ($port < 0 or $port > 65535) {
-            throw new Exception('Onvif port is invalid');
+        if (!ctype_digit($port) or $port < 0 or $port > 65535) {
+            throw new Exception(__('Onvif port is invalid'));
         }
     }
 }

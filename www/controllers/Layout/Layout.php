@@ -32,6 +32,7 @@ class Layout
      */
     private function notFound()
     {
+        http_response_code(404);
         include_once(ROOT . '/public/custom_errors/custom_404.html');
     }
 }

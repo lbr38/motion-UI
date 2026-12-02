@@ -19,8 +19,19 @@ class Device
      */
     public function add(string $name, string $ip)
     {
+        if (!IS_ADMIN) {
+            throw new Exception(__('You are not allowed to execute this action.'));
+        }
+
         $name = Validate::string($name);
-        $ip = Validate::string($ip);
+        $ip = trim($ip);
+
+        /**
+         *  The IP address is used in a ping command by the autostart service, it must be a valid IP address
+         */
+        if (filter_var($ip, FILTER_VALIDATE_IP) === false) {
+            throw new Exception(__('Invalid IP address'));
+        }
 
         $this->model->add($name, $ip);
     }
@@ -30,8 +41,12 @@ class Device
      */
     public function remove(int $id)
     {
+        if (!IS_ADMIN) {
+            throw new Exception(__('You are not allowed to execute this action.'));
+        }
+
         if (!is_numeric($id)) {
-            throw new Exception('Invalid device id');
+            throw new Exception(__('Invalid device id'));
         }
 
         $this->model->remove($id);
