@@ -1,5 +1,5 @@
-#!/bin/bash
+#!/bin/sh
 
-source "$(dirname "$0")/on_event_api"
+. "$(dirname "$0")/on_event_api"
 
 api_request POST event/new "{\"id\":\"$(json_escape "$1")\",\"id_short\":\"$(json_escape "$2")\",\"cameraId\":\"$(json_escape "$3")\"}"

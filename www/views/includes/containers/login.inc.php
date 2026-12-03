@@ -12,12 +12,14 @@
             </form>
         </div>
 
-        <div id="login-error">
+        <?php
+        // Display authentication errors if any
+        // Note: the #login-error div must only exist when there is an error, the Android app relies on its absence to auto-login
+        if (!empty($loginError)) : ?>
+            <div id="login-error">
+                <p class="font-size-14"><?= $loginError ?></p>
+            </div>
             <?php
-            // Display authentication errors if any
-            if (!empty($loginError)) {
-                echo '<p class="font-size-14">' . $loginError . '</p>';
-            } ?>
-        </div>
+        endif ?>
     </div>
 </div>

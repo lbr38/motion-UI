@@ -48,6 +48,11 @@
     <script src="/resources/js/libs/moment.min.js?<?= VERSION ?>"></script>
     <script src="/resources/js/libs/daterangepicker.min.js?<?= VERSION ?>"></script>
     <!-- Stream -->
+    <!-- Map the unversioned import of video-rtc.js in video-stream.js to the versioned URL, so that browsers do not keep
+         an outdated player from their cache (JS files are cached 7 days) after an update -->
+    <script type="importmap">
+        {"imports": {"/resources/js/stream/video-rtc.js": "/resources/js/stream/video-rtc.js?<?= VERSION ?>"}}
+    </script>
     <script type="module" src="/resources/js/stream/video-rtc.js?<?= VERSION ?>"></script>
     <script type="module" src="/resources/js/stream/video-stream.js?<?= VERSION ?>"></script>
     <!-- SortableJS -->

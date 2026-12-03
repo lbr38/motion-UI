@@ -1,20 +1,16 @@
-#!/bin/bash
+#!/bin/sh
 # Common functions for the motion event scripts (on_event_start, on_event_end, on_event_file)
 # Sends the events to the motion-UI API, authenticated with the token generated at container startup
+# POSIX sh only: cameras created before 6.0.0 run the scripts with /bin/sh (dash), not bash
 
 API_URL="http://127.0.0.1:8080/api/v1"
 API_TOKEN_FILE="/var/lib/motionui/.api-token"
 
 # Escape a string to be used as a JSON string value
+# Backslashes and double quotes are escaped, control characters (invalid in a JSON string) are removed
 json_escape()
 {
-    local value="$1"
-    value="${value//\\/\\\\}"
-    value="${value//\"/\\\"}"
-    value="${value//$'\n'/\\n}"
-    value="${value//$'\r'/\\r}"
-    value="${value//$'\t'/\\t}"
-    printf '%s' "$value"
+    printf '%s' "$1" | tr -d '\000-\037' | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g'
 }
 
 # Send a request to the API
