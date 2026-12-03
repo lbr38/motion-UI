@@ -1,5 +1,5 @@
-#!/bin/bash
+#!/bin/sh
 
-source "$(dirname "$0")/on_event_api"
+. "$(dirname "$0")/on_event_api"
 
 api_request PUT event/end "{\"id\":\"$(json_escape "$1")\"}"

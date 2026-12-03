@@ -1,6 +1,6 @@
-#!/bin/bash
+#!/bin/sh
 
-source "$(dirname "$0")/on_event_api"
+. "$(dirname "$0")/on_event_api"
 
 api_request POST event/file "{\"id\":\"$(json_escape "$1")\",\"file\":\"$(json_escape "$2")\",\"width\":\"$(json_escape "$3")\",\"height\":\"$(json_escape "$4")\",\"fps\":\"$(json_escape "$5")\",\"changed_pixels\":\"$(json_escape "$6")\"}"
 

@@ -357,6 +357,9 @@ class Camera
         if (this.mse) {
             // Clean up event listeners
             this.mse.cleanupEventListeners();
+
+            // Cancel a pending reconnection
+            this.mse.cancelReconnect();
             
             // Stop the ping if active
             this.stopPing();

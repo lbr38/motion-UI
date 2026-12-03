@@ -260,13 +260,29 @@ h3 {
 
 #motion-events-captures-acquit-container .acquit-events-btn {
     min-width: 50px;
+    max-width: 50px;
     height: 50px !important;
     background-color: #15bf7f;
+    transition: max-width 0.5s ease;
+}
+
+#motion-events-captures-acquit-container .acquit-events-btn:hover {
+    max-width: 400px;
 }
 
 #motion-events-captures-acquit-container .acquit-events-btn img {
+    flex-shrink: 0;
     width: 37px !important;
-    padding-left: 7px !important;
+    padding-left: 6.5px !important;
+}
+
+#motion-events-captures-acquit-container .acquit-events-btn span {
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+#motion-events-captures-acquit-container .acquit-events-btn:hover span {
+    opacity: 1;
 }
 
 .event-container {

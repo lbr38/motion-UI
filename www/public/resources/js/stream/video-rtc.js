@@ -1,6 +1,9 @@
 /**
  * VideoRTC v1.6.0 - Video player for go2rtc streaming application.
  *
+ * Custom: copy of go2rtc v1.10.0 www/video-rtc.js (https://github.com/AlexxIT/go2rtc), motion-UI changes are marked
+ * with "Custom:". Diff against the upstream file when updating it.
+ *
  * All modern web technologies are supported in almost any browser except Apple Safari.
  *
  * Support:
@@ -60,10 +63,10 @@ export class VideoRTC extends HTMLElement {
 
         /**
          * [config] Run stream only when browser page on the screen. Stop when user change browser
-         * tab or minimise browser windows.
+         * tab or minimize browser windows.
          * @type {boolean}
          */
-        this.visibilityCheck = false;
+        this.visibilityCheck = false; // Custom: keep the stream running when the page is hidden
 
         /**
          * [config] WebRTC configuration
@@ -71,7 +74,7 @@ export class VideoRTC extends HTMLElement {
          */
         this.pcConfig = {
             bundlePolicy: 'max-bundle',
-            iceServers: [{urls: 'stun:stun.l.google.com:19302'}],
+            iceServers: [{urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302']}],
             sdpSemantics: 'unified-plan',  // important for Chromecast 1
         };
 
@@ -146,13 +149,6 @@ export class VideoRTC extends HTMLElement {
          * @type {number}
          */
         this.cameraId = null;
-
-        /**
-         * Custom: MSE live delay target, in seconds (upstream keeps a 1 second buffer)
-         * Raised on each playback stall, up to 1 second (see oninit)
-         * @type {number}
-         */
-        this.liveDelay = 0.3;
     }
 
     /**
@@ -177,12 +173,17 @@ export class VideoRTC extends HTMLElement {
      * https://developer.chrome.com/blog/autoplay/
      */
     play() {
-        this.video.play().catch(() => {
-            if (!this.video.muted) {
+        this.video.play().catch(er => {
+            // The HTML spec requires NotAllowedError when autoplay is blocked.
+            // Some browsers (e.g. older Safari versions) may return AbortError,
+            // which can also indicate interrupted playback or a source change.
+            if (!this.video.muted && er.name === 'NotAllowedError') {
                 this.video.muted = true;
                 this.video.play().catch(er => {
                     console.warn(er);
                 });
+            } else {
+                console.warn(er);
             }
         });
     }
@@ -251,10 +252,10 @@ export class VideoRTC extends HTMLElement {
      */
     oninit() {
         this.video = document.createElement('video');
-        this.video.controls = false;
+        this.video.controls = false; // Custom: no controls
         this.video.playsInline = true;
         this.video.preload = 'auto';
-        this.video.poster = '/assets/images/motionui-video-poster.png';
+        this.video.poster = '/assets/images/motionui-video-poster.png'; // Custom: poster
         this.video.muted = true; // Custom: mute by default
 
         this.video.style.display = 'block'; // fix bottom margin 4px
@@ -266,16 +267,24 @@ export class VideoRTC extends HTMLElement {
 
         this.appendChild(this.video);
 
-        this.video.addEventListener('error', ev => {
-            console.warn(ev);
+        this.video.addEventListener('error', () => {
+            const err = this.video.error;
+            // https://developer.mozilla.org/en-US/docs/Web/API/MediaError/code
+            const MEDIA_ERRORS = {
+                1: 'MEDIA_ERR_ABORTED',
+                2: 'MEDIA_ERR_NETWORK',
+                3: 'MEDIA_ERR_DECODE',
+                4: 'MEDIA_ERR_SRC_NOT_SUPPORTED'
+            };
+            console.error('[VideoRTC] Video error:', {
+                error: err ? MEDIA_ERRORS[err.code] : 'unknown',
+                message: err ? err.message : 'unknown',
+                codecs: this.mseCodecs || 'not set',
+                readyState: this.video.readyState,
+                networkState: this.video.networkState,
+                currentTime: this.video.currentTime
+            });
             if (this.ws) this.ws.close(); // run reconnect for broken MSE stream
-        });
-
-        // Custom: buffer underrun while playing, increase the live delay to get a smoother stream
-        this.video.addEventListener('waiting', () => {
-            if (this.video.currentTime > 0) {
-                this.liveDelay = Math.min(this.liveDelay + 0.2, 1);
-            }
         });
 
         // all Safari lies about supported audio codecs
@@ -284,6 +293,18 @@ export class VideoRTC extends HTMLElement {
             // AAC from v13, FLAC from v14, OPUS - unsupported
             const skip = m[1] < '13' ? 'mp4a.40.2' : m[1] < '14' ? 'flac' : 'opus';
             this.CODECS.splice(this.CODECS.indexOf(skip));
+        }
+
+        // Custom: resume playback when the player comes back into the viewport. Mobile browsers (Android WebView)
+        // may pause a muted video scrolled out of the viewport, and the user cannot resume it (no controls).
+        if ('IntersectionObserver' in window) {
+            new IntersectionObserver(entries => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting && this.video.paused && (this.video.srcObject || this.video.src)) {
+                        this.play();
+                    }
+                });
+            }).observe(this);
         }
 
         if (this.background) return;
@@ -324,10 +345,14 @@ export class VideoRTC extends HTMLElement {
 
         this.connectTS = Date.now();
 
-        this.ws = new WebSocket(this.wsURL);
-        this.ws.binaryType = 'arraybuffer';
-        this.ws.addEventListener('open', () => this.onopen());
-        this.ws.addEventListener('close', () => this.onclose());
+        const ws = this.ws = new WebSocket(this.wsURL);
+        ws.binaryType = 'arraybuffer';
+        ws.addEventListener('open', () => {
+            if (this.ws === ws) this.onopen();
+        });
+        ws.addEventListener('close', () => {
+            if (this.ws === ws) this.onclose();
+        });
 
         return true;
     }
@@ -348,7 +373,7 @@ export class VideoRTC extends HTMLElement {
             this.pc = null;
         }
 
-        this.video.src = '';
+        this.video.removeAttribute('src');
         this.video.srcObject = null;
     }
 
@@ -359,13 +384,15 @@ export class VideoRTC extends HTMLElement {
         // CONNECTING => OPEN
         this.wsState = WebSocket.OPEN;
 
-        this.ws.addEventListener('message', ev => {
+        const ws = this.ws;
+        ws.addEventListener('message', ev => {
+            if (this.ws !== ws || ws.readyState !== WebSocket.OPEN) return;
             if (typeof ev.data === 'string') {
                 const msg = JSON.parse(ev.data);
                 for (const mode in this.onmessage) {
                     this.onmessage[mode](msg);
                 }
-            } else {
+            } else if (this.ondata) {
                 this.ondata(ev.data);
             }
         });
@@ -412,6 +439,17 @@ export class VideoRTC extends HTMLElement {
     onclose() {
         if (this.wsState === WebSocket.CLOSED) return false;
 
+        // A pending peer connection can no longer receive signaling.
+        if (this.pc && this.pcState !== WebSocket.OPEN) {
+            const pc = this.pc;
+            this.pc = null;
+            this.pcState = WebSocket.CLOSED;
+            pc.getSenders().forEach(sender => {
+                if (sender.track) sender.track.stop();
+            });
+            pc.close();
+        }
+
         // CONNECTING, OPEN => CONNECTING
         this.wsState = WebSocket.CONNECTING;
         this.ws = null;
@@ -428,87 +466,35 @@ export class VideoRTC extends HTMLElement {
     }
 
     onmse() {
-        /** @type {MediaSource} */
-        let ms;
-
-        if ('ManagedMediaSource' in window) {
-            const MediaSource = window.ManagedMediaSource;
-
-            ms = new MediaSource();
-            ms.addEventListener('sourceopen', () => {
-                this.send({type: 'mse', value: this.codecs(MediaSource.isTypeSupported)});
-            }, {once: true});
-
-            this.video.disableRemotePlayback = true;
-            this.video.srcObject = ms;
-        } else {
-            ms = new MediaSource();
-            ms.addEventListener('sourceopen', () => {
-                URL.revokeObjectURL(this.video.src);
-                this.send({type: 'mse', value: this.codecs(MediaSource.isTypeSupported)});
-            }, {once: true});
-
-            this.video.src = URL.createObjectURL(ms);
-            this.video.srcObject = null;
-        }
+        const ws = this.ws;
+        const active = () => this.ws === ws && ws.readyState === WebSocket.OPEN;
+        const fail = e => {
+            if (!active()) return;
+            console.warn(e);
+            ws.close();
+        };
+        const mse = new VideoMSE(this.video, {
+            isActive: active,
+            isCurrent: handler => this.ondata === handler,
+            onOpen: () => this.send({type: 'mse', value: this.codecs(VideoMSE.isTypeSupported)}),
+            onError: fail,
+        });
 
         this.play();
-
         this.mseCodecs = '';
 
         this.onmessage['mse'] = msg => {
-            if (msg.type !== 'mse') return;
+            // The server replies with the negotiated MP4 MIME type and codecs.
+            if (msg.type !== 'mse' || !active() || !mse.isOpen) return;
 
             this.mseCodecs = msg.value;
 
-            const sb = ms.addSourceBuffer(msg.value);
-            sb.mode = 'segments'; // segments or sequence
-            sb.addEventListener('updateend', () => {
-                if (!sb.updating && bufLen > 0) {
-                    try {
-                        const data = buf.slice(0, bufLen);
-                        sb.appendBuffer(data);
-                        bufLen = 0;
-                    } catch (e) {
-                        // console.debug(e);
-                    }
-                }
-
-                if (!sb.updating && sb.buffered && sb.buffered.length) {
-                    const end = sb.buffered.end(sb.buffered.length - 1);
-                    const start = end - 5;
-                    const start0 = sb.buffered.start(0);
-                    if (start > start0) {
-                        sb.remove(start0, start);
-                        ms.setLiveSeekableRange(start, end);
-                    }
-                    if (this.video.currentTime < start) {
-                        this.video.currentTime = start;
-                    }
-                    const gap = end - this.video.currentTime;
-                    // Custom: same regulation as upstream (playbackRate = gap) but around this.liveDelay instead of 1 second
-                    this.video.playbackRate = Math.max(1 + gap - this.liveDelay, 0.1);
-                    // console.debug('VideoRTC.buffered', gap, this.video.playbackRate, this.video.readyState);
-                }
-            });
-
-            const buf = new Uint8Array(2 * 1024 * 1024);
-            let bufLen = 0;
-
-            this.ondata = data => {
-                if (sb.updating || bufLen > 0) {
-                    const b = new Uint8Array(data);
-                    buf.set(b, bufLen);
-                    bufLen += b.byteLength;
-                    // console.debug('VideoRTC.buffer', b.byteLength, bufLen);
-                } else {
-                    try {
-                        sb.appendBuffer(data);
-                    } catch (e) {
-                        // console.debug(e);
-                    }
-                }
-            };
+            try {
+                mse.addSourceBuffer(msg.value);
+                this.ondata = mse.appendBuffer;
+            } catch (e) {
+                fail(e);
+            }
         };
     }
 
@@ -516,6 +502,7 @@ export class VideoRTC extends HTMLElement {
         const pc = new RTCPeerConnection(this.pcConfig);
 
         pc.addEventListener('icecandidate', ev => {
+            if (this.pc !== pc) return;
             if (ev.candidate && this.mode.includes('webrtc/tcp') && ev.candidate.protocol === 'udp') return;
 
             const candidate = ev.candidate ? ev.candidate.toJSON().candidate : '';
@@ -523,15 +510,23 @@ export class VideoRTC extends HTMLElement {
         });
 
         pc.addEventListener('connectionstatechange', () => {
+            if (this.pc !== pc) return;
             if (pc.connectionState === 'connected') {
                 const tracks = pc.getTransceivers()
                     .filter(tr => tr.currentDirection === 'recvonly') // skip inactive
                     .map(tr => tr.receiver.track);
                 /** @type {HTMLVideoElement} */
                 const video2 = document.createElement('video');
-                video2.addEventListener('loadeddata', () => this.onpcvideo(video2), {once: true});
+                video2.addEventListener('loadeddata', () => {
+                    if (this.pc === pc) this.onpcvideo(video2);
+                    else video2.srcObject = null;
+                }, {once: true});
                 video2.srcObject = new MediaStream(tracks);
             } else if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') {
+                // release the microphone, a new one is requested on reconnect
+                pc.getSenders().forEach(sender => {
+                    if (sender.track) sender.track.stop();
+                });
                 pc.close(); // stop next events
 
                 this.pcState = WebSocket.CLOSED;
@@ -562,7 +557,9 @@ export class VideoRTC extends HTMLElement {
         };
 
         this.createOffer(pc).then(offer => {
-            this.send({type: 'webrtc/offer', value: offer.sdp});
+            if (this.pc === pc && this.ws && this.ws.readyState === WebSocket.OPEN) {
+                this.send({type: 'webrtc/offer', value: offer.sdp});
+            }
         });
 
         this.pcState = WebSocket.CONNECTING;
@@ -608,7 +605,7 @@ export class VideoRTC extends HTMLElement {
             const stream = video2.srcObject;
             if (stream.getVideoTracks().length > 0) {
                 // not the best, but a pretty simple way to check a codec
-                const isH265Supported =  this.pc.remoteDescription.sdp.includes('H265/90000');
+                const isH265Supported = this.pc.remoteDescription.sdp.includes('H265/90000');
                 rtcPriority += isH265Supported ? 0x240 : 0x220;
             }
             if (stream.getAudioTracks().length > 0) rtcPriority += 0x102;
@@ -618,6 +615,7 @@ export class VideoRTC extends HTMLElement {
             if (this.mseCodecs.includes('mp4a.')) msePriority += 0x101;
 
             if (rtcPriority >= msePriority) {
+                this.video.playbackRate = 1;
                 this.video.srcObject = stream;
                 this.play();
 
@@ -631,6 +629,9 @@ export class VideoRTC extends HTMLElement {
             } else {
                 this.pcState = WebSocket.CLOSED;
                 if (this.pc) {
+                    this.pc.getSenders().forEach(sender => {
+                        if (sender.track) sender.track.stop();
+                    });
                     this.pc.close();
                     this.pc = null;
                 }
@@ -691,7 +692,7 @@ export class VideoRTC extends HTMLElement {
             video2.src = 'data:video/mp4;base64,' + VideoRTC.btoa(data);
         };
 
-        this.send({type: 'mp4', value: this.codecs(this.video.canPlayType)});
+        this.send({type: 'mp4', value: this.codecs(type => this.video.canPlayType(type))});
     }
 
     static btoa(buffer) {
@@ -702,5 +703,236 @@ export class VideoRTC extends HTMLElement {
             binary += String.fromCharCode(bytes[i]);
         }
         return window.btoa(binary);
+    }
+}
+
+class VideoMSE {
+    /**
+     * Check whether the current browser supports a MIME type for MSE.
+     * @param {string} mimeType
+     * @returns {boolean}
+     */
+    static isTypeSupported(mimeType) {
+        return (window.ManagedMediaSource || window.MediaSource).isTypeSupported(mimeType);
+    }
+
+    /**
+     * @param {HTMLVideoElement} video
+     * @param {object} callbacks
+     * @param {() => boolean} callbacks.isActive
+     * @param {(handler: (data: ArrayBuffer) => void) => boolean} callbacks.isCurrent
+     * @param {() => void} callbacks.onOpen
+     * @param {(error: unknown) => void} callbacks.onError
+     * @param {number} [callbacks.maxPendingBytes=8388608]
+     */
+    constructor(video, {isActive, isCurrent, onOpen, onError, maxPendingBytes = 8 * 1024 * 1024}) {
+        this.video = video;
+        this.isActive = isActive;
+        this.isCurrent = isCurrent;
+        this.onError = onError;
+
+        this.sourceBuffer = null;
+        this.pending = [];
+        this.pendingBytes = 0;
+        this.maxPendingBytes = maxPendingBytes;
+        this.retry = null;
+
+        // ondata calls this as a plain function, so keep `this` bound to MSEPlayer.
+        this.appendBuffer = this.appendBuffer.bind(this);
+
+        const ua = window.navigator.userAgent;
+        this.webkit = /AppleWebKit/.test(ua) && !/(Chrome|Chromium|Edg|OPR)\//.test(ua);
+
+        /** @type {MediaSource} */
+        let ms;
+
+        if ('ManagedMediaSource' in window) {
+            ms = new window.ManagedMediaSource();
+            ms.addEventListener('sourceopen', () => {
+                if (isActive()) onOpen();
+            }, {once: true});
+
+            video.disableRemotePlayback = true;
+            video.srcObject = ms;
+        } else {
+            ms = new window.MediaSource();
+            const url = URL.createObjectURL(ms);
+            ms.addEventListener('sourceopen', () => {
+                URL.revokeObjectURL(url);
+                if (isActive()) onOpen();
+            }, {once: true});
+
+            video.src = url;
+            video.srcObject = null;
+        }
+
+        this.mediaSource = ms;
+
+        video.playbackRate = 1;
+    }
+
+    get isOpen() {
+        return this.mediaSource.readyState === 'open';
+    }
+
+    /**
+     * Add a source buffer for the negotiated stream MIME type.
+     * @param {string} mimeType
+     * @returns {SourceBuffer}
+     */
+    addSourceBuffer(mimeType) {
+        const sb = this.mediaSource.addSourceBuffer(mimeType);
+        // In segments mode, MSE uses timestamps from the fMP4 fragments.
+        sb.mode = 'segments';
+        this.sourceBuffer = sb;
+
+        // Safari's native controls show a live label for an unbounded stream.
+        if (this.webkit) this.mediaSource.duration = Infinity;
+
+        // Asynchronous parser errors also require a fresh MSE session.
+        sb.addEventListener('error', () => {
+            // The MediaSource may already be closed after a parser error.
+            if (this.isActive() && this.isCurrent(this.appendBuffer)) {
+                this.onError('MSE SourceBuffer error');
+            }
+        });
+
+        // Both appendBuffer() and remove() finish with updateend.
+        sb.addEventListener('updateend', () => {
+            // Another mode can replace the WebSocket data handler before updateend.
+            if (!this.isActive() || !this.isOpen || sb.updating || !this.isCurrent(this.appendBuffer)) return;
+
+            try {
+                if (this.retry) {
+                    const data = this.retry;
+                    this.retry = null;
+                    // Retry directly. The outer catch reconnects if it fails.
+                    sb.appendBuffer(data);
+                    return;
+                }
+
+                this.updatePlayback();
+
+                if (sb.updating || !this.pending.length) return;
+
+                // Batch queued fragments in one append, reusing the original
+                // WebSocket buffer when there is only one.
+                /** @type {ArrayBuffer|Uint8Array} */
+                let data = this.pending[0];
+                if (this.pending.length > 1) {
+                    data = new Uint8Array(this.pendingBytes);
+                    let offset = 0;
+                    for (const fragment of this.pending) {
+                        data.set(new Uint8Array(fragment), offset);
+                        offset += fragment.byteLength;
+                    }
+                }
+
+                this.pending = [];
+                this.pendingBytes = 0;
+                this.append(data);
+            } catch (e) {
+                this.onError(e);
+            }
+        });
+
+        return sb;
+    }
+
+    /**
+     * Append data to the source buffer for the negotiated stream.
+     * @param {ArrayBuffer|Uint8Array} data
+     */
+    appendBuffer(data) {
+        const sb = this.sourceBuffer;
+        if (!sb) throw new Error('MSE SourceBuffer is not set');
+
+        if (!this.isActive() || !this.isOpen || !data.byteLength) return;
+
+        // SourceBuffer operations are asynchronous and cannot overlap.
+        if (!sb.updating && !this.retry && !this.pending.length) {
+            try {
+                this.append(data);
+            } catch (e) {
+                this.onError(e);
+            }
+            return;
+        }
+
+        if (this.pendingBytes + data.byteLength > this.maxPendingBytes) {
+            this.onError('MSE pending fragment limit exceeded');
+            return;
+        }
+
+        this.pending.push(data);
+        this.pendingBytes += data.byteLength;
+    }
+
+    /** @param {ArrayBuffer|Uint8Array} data */
+    append(data) {
+        const sb = this.sourceBuffer;
+        try {
+            sb.appendBuffer(data);
+        } catch (e) {
+            if (e.name !== 'QuotaExceededError') throw e;
+
+            // Keep the same history margin as normal trimming, because
+            // removal can extend to the next keyframe.
+            const ranges = sb.buffered;
+            const cutoff = this.video.currentTime - 15;
+            if (!ranges.length || cutoff <= ranges.start(0)) throw e;
+
+            // Removal is asynchronous. Retry from its updateend event.
+            sb.remove(0, cutoff);
+            this.retry = data;
+        }
+    }
+
+    updatePlayback() {
+        const sb = this.sourceBuffer;
+        const ranges = sb.buffered;
+        if (!ranges.length) return;
+
+        const video = this.video;
+        const start = ranges.start(0);
+        const end = ranges.end(ranges.length - 1);
+        // Keep 15 seconds behind the playhead and roughly 30 seconds from the
+        // live edge during long pauses or lag. Removal can reach the next keyframe.
+        const cutoff = Math.max(end - 30, Math.min(end, video.currentTime) - 15);
+        // Trim in batches and let the next updateend resume appending.
+        if (cutoff > start + 5) {
+            sb.remove(start, cutoff);
+            return;
+        }
+
+        this.mediaSource.setLiveSeekableRange(start, end);
+        if (video.paused || video.seeking) return;
+
+        // Recover to an actual buffered range, including after a timestamp gap.
+        for (let i = 0; i < ranges.length; i++) {
+            if (video.currentTime < ranges.start(i)) {
+                video.currentTime = ranges.start(i);
+                break;
+            }
+            if (video.currentTime < ranges.end(i)) break;
+        }
+
+        const gap = end - video.currentTime;
+
+        // Custom: seek to the live edge when far behind on all browsers, not only WebKit (e.g. after the browser
+        // paused an offscreen video), instead of a slow catch-up at 1.1x from up to 30 seconds behind.
+        if (gap > 5) {
+            video.currentTime = Math.max(ranges.start(ranges.length - 1), end - 1);
+            return;
+        }
+
+        // WebKit may stutter if playbackRate changes.
+        if (this.webkit) return;
+
+        if (gap > 2) {
+            video.playbackRate = 1.1;
+        } else if (gap < 1) {
+            video.playbackRate = 1;
+        }
     }
 }

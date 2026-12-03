@@ -14,6 +14,9 @@ class MSEConnect
         // Retry counter for connection attempts
         this.retry = 0;
 
+        // Pending reconnection timeout
+        this.reconnectTimeout = null;
+
         // The video element that will display the stream
         this.videoElement = null;
 
@@ -35,6 +38,19 @@ class MSEConnect
     {
         // Save reference to 'this' camera instance, to use in event listeners
         const self = this;
+
+        // Remove the <video-stream> element of a previous connection attempt, if any. Otherwise the new element
+        // would be created inside it (its inner <video> has the camera-id attribute) and the old one would keep
+        // reconnecting on its own
+        if (this.videoElement) {
+            this.cleanupEventListeners();
+            // Close its WebSocket now, instead of after the player's 5 seconds grace period on removal
+            if (this.videoElement.video) {
+                this.videoElement.ondisconnect();
+            }
+            this.videoElement.remove();
+            this.videoElement = null;
+        }
 
         // Create <video> element for the stream, if not exist
         Camera.createVideoStreamElement(self.id);
@@ -64,27 +80,16 @@ class MSEConnect
         this.eventListeners.onWsError = function(event) {
             console.error('WebSocket error for camera ' + self.id + ':', event.detail);
             Camera.showStreamError(self.id, event.detail.message || __('Connection error'), true);
+
+            // showStreamError() removes the <video-stream> element, which closes its WebSocket without emitting
+            // 'ws-close': retry from here, after leaving the error displayed for a few seconds
+            self.reconnect(5000);
         };
 
         // On WebSocket close
         this.eventListeners.onWsClose = function(event) {
             console.warn('WebSocket closed for camera ' + self.id + ':', event.detail);
-
-            // Try to reconnect up to 3 times
-            if (self.retry < 3) {
-                self.retry++;
-
-                Camera.hideStream(self.id);
-                Camera.hideStreamError(self.id);
-                Camera.showStreamLoading(self.id, sprintf(__('Reconnecting (%d of %d)...'), self.retry, 3));
-                
-                setTimeout(() => {
-                    self.connect();
-                }, 1000);
-            } else {
-                console.error('Max retry attempts reached for camera ' + self.id + ' (' + self.retry + '). Giving up.');
-                Camera.showStreamError(self.id, __('Max reconnection attempts reached'));
-            }
+            self.reconnect();
         };
 
         // On stream ready
@@ -100,7 +105,6 @@ class MSEConnect
 
         // On stream error
         this.eventListeners.onStreamError = function(event) {
-            clearTimeout(connectionTimeout);
             Camera.showStreamError(self.id, event.detail.message);
         };
 
@@ -110,6 +114,47 @@ class MSEConnect
         this.videoElement.addEventListener('ws-close', this.eventListeners.onWsClose);
         this.videoElement.addEventListener('stream-ready', this.eventListeners.onStreamReady);
         this.videoElement.addEventListener('stream-error', this.eventListeners.onStreamError);
+    }
+
+    /**
+     * Try to reconnect, up to 3 times
+     * @param {int} delay Delay (ms) before starting the reconnection
+     */
+    reconnect(delay = 0)
+    {
+        // A reconnection is already pending
+        if (this.reconnectTimeout) {
+            return;
+        }
+
+        this.reconnectTimeout = setTimeout(() => {
+            if (this.retry >= 3) {
+                this.reconnectTimeout = null;
+                console.error('Max retry attempts reached for camera ' + this.id + ' (' + this.retry + '). Giving up.');
+                Camera.showStreamError(this.id, __('Max reconnection attempts reached'));
+                return;
+            }
+
+            this.retry++;
+
+            Camera.hideStream(this.id);
+            Camera.hideStreamError(this.id);
+            Camera.showStreamLoading(this.id, sprintf(__('Reconnecting (%d of %d)...'), this.retry, 3));
+
+            this.reconnectTimeout = setTimeout(() => {
+                this.reconnectTimeout = null;
+                this.connect();
+            }, 1000);
+        }, delay);
+    }
+
+    /**
+     * Cancel a pending reconnection
+     */
+    cancelReconnect()
+    {
+        clearTimeout(this.reconnectTimeout);
+        this.reconnectTimeout = null;
     }
 
     /**
