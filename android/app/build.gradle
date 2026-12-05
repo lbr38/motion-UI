@@ -48,10 +48,10 @@ android {
 
     defaultConfig {
         applicationId "app.motionui.android"
-        minSdk 30
+        minSdk 34
         targetSdk 34
-        versionCode 101
-        versionName "1.0.1"
+        versionCode 110
+        versionName "1.1.0"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -92,7 +92,10 @@ dependencies {
     implementation 'androidx.appcompat:appcompat:1.6.1'
     implementation 'com.google.android.material:material:1.9.0'
     implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
+    // Deprecated: only used to migrate the data of the app version 1.0.x (see LegacyStorage)
     implementation 'androidx.security:security-crypto:1.1.0-alpha03'
+    // WebViewCompat.addWebMessageListener(): JavaScript object restricted to the server origin
+    implementation 'androidx.webkit:webkit:1.18.0'
     implementation "androidx.core:core-splashscreen:1.0.0"
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
     testImplementation 'junit:junit:4.13.2'

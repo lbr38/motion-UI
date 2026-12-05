@@ -58,14 +58,55 @@ $(document).on('click','.modal-window-close-btn',function () {
 });
 
 /**
- *  Event: hide slided window and modal window on escape button press
+ *  Event: go to the top or to the bottom of the content of a modal window
  */
+$(document).on('click','.modal-window-top-btn',function () {
+    mymodal.scroll($(this).attr('modal'), 'top');
+});
+$(document).on('click','.modal-window-bottom-btn',function () {
+    mymodal.scroll($(this).attr('modal'), 'bottom');
+});
+
+/**
+ *  Event: show or hide the go to the top/bottom buttons of the modal windows when the window is resized
+ */
+$(window).on('resize', function () {
+    $('.modal-window-container[modal]').each(function () {
+        mymodal.updateScrollBtns($(this).attr('modal'));
+    });
+});
+
+/**
+ *  Event: close the last opened element (select2 dropdown, media files viewer, timelapse, confirm box, modal window or panel) on escape button press
+ *  The other ones stay opened (e.g. the panel being edited behind a modal window)
+ */
+let select2Opened = false;
+
+// Select2 closes its dropdown as soon as the button is pressed: check it before (capture phase)
+document.addEventListener('keydown', function (e) {
+    if (e.key === "Escape" && !e.repeat) {
+        select2Opened = $('.select2-container--open').length > 0;
+    }
+}, true);
+
 $(document).keyup(function (e) {
     if (e.key === "Escape") {
-        mypanel.close();
         myalert.close();
-        myconfirmbox.close();
-        $(".modal-window-container").remove();
+
+        if (select2Opened) {
+            // Still opened if it did not have the focus
+            $('.select2-container--open').prev('select').select2('close');
+        } else if ($('#event-viewer').length > 0 && !mymotionviewer.isConfirming()) {
+            mymotionviewer.close();
+        } else if ($('#timelapse').length > 0) {
+            mycameratimelapse.close();
+        } else if ($('.confirm-box').length > 0) {
+            myconfirmbox.close();
+        } else if ($('.modal-window-container').length > 0) {
+            $('.modal-window-container').last().remove();
+        } else {
+            mypanel.close($('.slide-panel-container').last().attr('slide-panel'));
+        }
     }
 });
 
@@ -147,5 +188,12 @@ $(document).on('click','.reloadable-table-page-btn',function () {
      */
     mycookie.set('tables/' + table + '/offset', offset, 1);
 
-    mytable.reload(table, offset);
+    mytable.reload(table, offset).then(() => {
+        const element = $('.reloadable-table[table="' + table + '"]')[0];
+
+        // Tables with the 'scroll-top' attribute (long tables): go back to the top of the table if it is no longer visible
+        if (element && element.hasAttribute('scroll-top') && element.getBoundingClientRect().top < 0) {
+            element.scrollIntoView();
+        }
+    });
 });

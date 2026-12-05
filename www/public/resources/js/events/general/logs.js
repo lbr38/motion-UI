@@ -41,6 +41,6 @@ $(document).on('click', '.unit-log-view-btn', function(e) {
         // Print error alert:
         true
     ).then(function () {
-        mymodal.print(jsonValue.message, logfile, true, false);
+        mymodal.scroll(mymodal.print(jsonValue.message, logfile), 'bottom');
     });
 });

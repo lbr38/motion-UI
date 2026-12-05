@@ -2,4 +2,36 @@
     <string name="app_name">Motion-UI</string>
     <color name="motionUIBlue">#0e1e2f</color>
     <color name="motionUIGreen">#12a16a</color>
+
+    <!-- Servers list -->
+    <string name="servers_title">SERVERS</string>
+    <string name="servers_empty">No server yet. Add the address of your motion-UI server.</string>
+    <string name="add_server">Add a server</string>
+    <string name="instance_options">Server options</string>
+    <string name="edit">Edit</string>
+    <string name="delete">Delete</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+
+    <!-- Server form -->
+    <string name="instance_add_title">Add a server</string>
+    <string name="instance_edit_title">Edit server</string>
+    <string name="instance_name_hint">Name (optional)</string>
+    <string name="instance_url_hint">https://motion-ui.example.com</string>
+    <string name="instance_http_warning">With http://, your password and your session travel unencrypted on the network. Use https:// whenever possible.</string>
+    <string name="instance_delete_title">Delete server</string>
+    <string name="instance_delete_message">Delete %1$s from the app? Its login is forgotten too.</string>
+    <string name="error_url_required">URL is required</string>
+    <string name="error_url_scheme">URL must start with http:// or https://</string>
+    <string name="error_url_invalid">URL is not valid</string>
+
+    <!-- Connection -->
+    <string name="connecting">Connecting to %1$s…</string>
+    <string name="connection_failed">Connection failed: %1$s</string>
+    <string name="connection_error">Connection error: %1$s</string>
+    <string name="connection_redirected">The server redirected to %1$s. Edit the server address to use this one.</string>
+    <string name="no_app_for_link">No app found to open this link</string>
+
+    <!-- Launcher shortcuts -->
+    <string name="shortcut_disabled">This server has been removed from the app</string>
 </resources>

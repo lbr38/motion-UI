@@ -9,6 +9,11 @@ h3 {
     margin-right: auto;
 }
 
+/* Unlike strtoupper() in PHP, it also applies to accented letters */
+.uppercase {
+    text-transform: uppercase;
+}
+
 .config-table {
     border-collapse: separate;
     border-spacing: 4px 0px;
@@ -197,6 +202,44 @@ h3 {
     z-index: 20;
 }
 
+/* Icon with a status dot on its corner */
+.top-buttons .status-icon {
+    display: flex;
+    position: relative;
+    z-index: 0;
+}
+.top-buttons .status-icon .round-item {
+    position: absolute;
+    right: -4px;
+    bottom: -3px;
+    z-index: 1;
+    width: 7px;
+    height: 7px;
+}
+/* Space around the dot. It is not a border of the dot, otherwise it would blink with it */
+.top-buttons .status-icon::after {
+    content: "";
+    position: absolute;
+    right: -6px;
+    bottom: -5px;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background-color: #0e1e2f;
+}
+
+/*
+ *  Fixed width (the one of "100%"), so that the next icons do not move when the value changes
+ *  The space left after a shorter value separates it from the next icon
+ */
+#cpu-usage {
+    min-width: 30px;
+    font-variant-numeric: tabular-nums;
+}
+#cpu-usage-icon {
+    transition: background-color 0.5s ease;
+}
+
 .bottom-buttons > div {
     display: flex;
     align-items: center;
@@ -316,45 +359,150 @@ h3 {
     justify-content: center;
 }
 
+/* On mobile, the filters use the whole width */
+.events-filters > div {
+    width: 100%;
+}
+
+.events-filters input.event-date-input {
+    flex: 1;
+}
+
+/* Previous and next day arrows: same as the table pagination ones, but rounded to match the date field */
+.event-date-btn {
+    flex-shrink: 0;
+    width: 35px;
+    height: 35px;
+    margin: 0;
+    border-radius: 50%;
+}
+
+.event-date-btn:disabled {
+    opacity: 0.45;
+    pointer-events: none;
+}
+
+/* Date in the future typed with the keyboard */
+input.event-date-input:out-of-range {
+    border-color: #F32F63;
+}
+
+/* On mobile, the title is on its own line */
+.event-date-title {
+    width: 100%;
+}
+
 .event-metadata {
     display: flex;
-    flex-direction: row;
-    justify-content: space-between;
-    column-gap: 20px;
+    flex-wrap: wrap;
     align-items: center;
+    column-gap: 10px;
+    row-gap: 4px;
     width: 100%;
 }
 
 .event-camera-name {
-    align-self: center;
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
-.event-files-count {
+.event-container:not(.new-event) .new-event-label {
+    display: none;
+}
+
+/* On mobile: second line of the event header, below the time, camera name and checkbox */
+.event-details {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    column-gap: 5px;
-    justify-content: flex-end;
+    column-gap: 14px;
+    order: 1;
+    width: 100%;
+}
+
+.event-details p {
+    font-size: 12px;
+}
+
+.event-files {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    row-gap: 10px;
+    width: 100%;
+}
+
+.event-files .note {
+    width: 100%;
 }
 
 .event-camera {
     display: grid;
-    grid-template-columns: 1fr;
-    column-gap: 25px;
-    row-gap: 25px;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
     width: 100%;
-    max-height: 800px;
-    overflow-y: auto;
+}
+
+/* No media file (e.g. all deleted): do not leave a gap above the note */
+.event-container:not(:has(.event-row)) .event-camera {
+    display: none;
+}
+
+/* Only the first two rows of files are printed by default, the button to show all of them is only visible if there are more */
+.event-show-files-btn {
+    display: none;
+}
+
+@media (max-width: 599px) {
+    .event-camera:not(.event-camera-expanded) > .event-row[file-id]:nth-child(n+5) {
+        display: none;
+    }
+
+    .event-camera:has(> .event-row[file-id]:nth-child(5)) ~ .event-show-files-btn {
+        display: block;
+    }
+}
+
+@media (min-width: 600px) and (max-width: 1024px) {
+    .event-camera:not(.event-camera-expanded) > .event-row[file-id]:nth-child(n+7) {
+        display: none;
+    }
+
+    .event-camera:has(> .event-row[file-id]:nth-child(7)) ~ .event-show-files-btn {
+        display: block;
+    }
+}
+
+@media (min-width: 1025px) {
+    .event-camera:not(.event-camera-expanded) > .event-row[file-id]:nth-child(n+9) {
+        display: none;
+    }
+
+    .event-camera:has(> .event-row[file-id]:nth-child(9)) ~ .event-show-files-btn {
+        display: block;
+    }
+}
+
+.event-camera-expanded ~ .event-show-files-btn > span:first-child, .event-camera:not(.event-camera-expanded) ~ .event-show-files-btn > span:last-child {
+    display: none;
+}
+
+.event-show-files-btn > span {
+    font-size: 13px;
 }
 
 .event-row {
-    width: 100%;
-    /* min-height: 150px; */
+    min-width: 0;
+    border-radius: 14px;
+    background-color: #22384F;
+    box-shadow: 0px 1px 5px 0px rgb(13 13 13 / 50%);
 }
 
 .event-loading {
+    aspect-ratio: 16 / 9;
     background-color: #152637;
-    border-radius: 20px;
-    min-height: 150px;
+    box-shadow: none;
 }
 
 .event-loading img {
@@ -480,11 +628,13 @@ h3 {
     align-items: center;
     justify-content: center;
     min-height: 200px;
+    border: 1px dashed #24405c;
     border-radius: 20px;
+    transition: border-color 0.2s;
 }
 
 .add-camera-container:hover {
-    border: 1px solid #213446;
+    border-color: #3d7aab;
 }
 
 .add-camera-container img {
@@ -492,18 +642,51 @@ h3 {
     height: 50px;
 }
 
+/* On the content only, for the border to keep its color */
+.add-camera-container > * {
+    opacity: 0.6;
+    transition: opacity 0.2s;
+}
+
+.add-camera-container:hover > * {
+    opacity: 1;
+}
+
 .camera-container {
     height: fit-content;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    border: 1px solid #1a4a6a;
     border-radius: 20px;
     background-color: #182b3e;
     box-shadow: rgb(0 0 0) 0px 10px 13px -12px, rgb(0 0 0 / 15%) 0px 0px 10px 2px;
 }
 
+/* While moving a camera: the others are faded, and a dashed frame shows where it will be dropped (see Camera.js) */
+#camera-grid-container.sorting .camera-container:not(.sortable-ghost) {
+    opacity: 0.4;
+}
+
+.camera-container.sortable-ghost {
+    border: 1px dashed #3d7aab;
+    background-color: transparent;
+    box-shadow: none;
+}
+
+.camera-container.sortable-ghost > * {
+    visibility: hidden;
+}
+
+/* Edges of a camera to drag to resize it, not displayed on mobile (one camera per row) */
+.camera-resize-handle {
+    display: none;
+}
+
 .camera-output {
     height: 100%;
+    /* The height of the messages is calculated from its width (cqw) */
+    container-type: inline-size;
 }
 
 .camera-btn-div {
@@ -512,7 +695,46 @@ h3 {
     flex-direction: column;
     justify-content: center;
     padding: 15px;
-    border-top: 0.5px solid #9fafbf24;
+    border-top: 1px solid #24405c;
+}
+
+.camera-title {
+    overflow-wrap: anywhere;
+}
+
+.camera-title b {
+    margin-right: 6px;
+}
+
+/* Motion detection enabled, next to the name of the camera (the margins are not to increase the height of the line) */
+.camera-motion-label {
+    position: relative;
+    top: -1px;
+    display: inline-flex;
+    align-items: center;
+    column-gap: 5px;
+    height: 16px;
+    margin: -3px 0;
+    padding: 0 8px 0 6px;
+    vertical-align: middle;
+    border: 1px solid rgba(255, 73, 92, 0.35);
+    border-radius: 12px;
+    background-color: rgba(255, 73, 92, 0.12);
+    color: #ff8492;
+    font-family: 'archivo';
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    white-space: nowrap;
+}
+
+.camera-motion-label::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: #FF495C;
+    animation: blinker 2s ease-in-out infinite;
 }
 
 .camera-image > img {
@@ -527,15 +749,16 @@ h3 {
     max-height: 100vh;
     margin-left: auto;
     margin-right: auto;
-    border-radius: 20px 20px 0 0;
+    /* Radius of the camera container, minus its border */
+    border-radius: 19px 19px 0 0;
 }
 
-.camera-motion-indicator {
-    position: absolute;
-    top: 12px;
-    left: 12px;
+/* Elements displayed on the picture, readable whatever the picture behind (same as the media files of the events) */
+.camera-image-text, .camera-ptz-btn-container {
+    background-color: rgba(14, 30, 47, 0.7);
 }
-.camera-controls-container, #timelapse-controls-container {
+
+.camera-controls-container {
     width: 100%;
     column-gap: 10px;
     position: absolute;
@@ -545,57 +768,154 @@ h3 {
     padding: 10px 10px 0px 10px;
 }
 
-#timelapse-controls-container {
-    display: flex;
-    justify-content: end;
-}
-.camera-controls-container .round-btn-tr, #timelapse .round-btn-tr {
+.camera-controls-container .round-btn-tr {
     width: 32px;
     height: 32px;
-    opacity: 0.8;
+    margin: 0;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.12);
     cursor: pointer;
-    background-color: #00000030;
+    background-color: rgba(14, 30, 47, 0.7);
+    transition: background-color 0.2s, border-color 0.2s;
 }
-.camera-controls-container .round-btn-tr:hover, #timelapse .round-btn-tr:hover {
+
+.camera-controls-container .round-btn-tr:hover, .display-ptz-btns.visible {
+    border-color: rgba(255, 255, 255, 0.3);
+    background-color: #22384f;
+}
+
+.camera-controls-container .round-btn-tr img {
+    width: 20px;
+    height: 20px;
+}
+
+/* At the bottom of the picture, the size of the buttons depends on the width of the camera */
+.camera-ptz-btn-container {
+    --ptz-btn-size: clamp(24px, 9cqw, 32px);
+    --ptz-gap: 6px;
+    position: absolute;
+    bottom: 10px;
+    left: 50%;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: calc(100% - 20px);
+    transform: translateX(-50%);
+    justify-content: center;
+    column-gap: clamp(10px, 4cqw, 20px);
+    padding: 8px 12px;
+    border-radius: 14px;
+}
+
+.camera-image:fullscreen .camera-ptz-btn-container {
+    --ptz-btn-size: 44px;
+    --ptz-gap: 10px;
+    bottom: 30px;
+    padding: 16px 24px;
+}
+
+.camera-ptz-pad {
+    display: grid;
+    grid-template-columns: repeat(3, var(--ptz-btn-size));
+    grid-auto-rows: var(--ptz-btn-size);
+    gap: var(--ptz-gap);
+}
+
+.camera-ptz-pad img {
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+    opacity: 0.75;
+    transition: opacity 0.2s, transform 0.1s;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.camera-ptz-pad img:hover {
     opacity: 1;
 }
-.camera-controls-container .round-btn-tr img, #timelapse .round-btn-tr img {
-    width: 22px;
-    height: 22px;
+
+.camera-ptz-pad img:active {
+    transform: scale(0.92);
 }
-.camera-ptz-btn-container {
-    width: 100%;
-    max-width: 100vw;
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    background: #0000007a;
-    padding: 10px 0 10px 0;
+
+.camera-ptz-pad [direction="up"] {
+    grid-area: 1 / 2;
 }
-.camera-ptz-btn-container img {
-    width: 24px !important;
-    height: 24px !important;
+
+.camera-ptz-pad [direction="left"] {
+    grid-area: 2 / 1;
 }
+
+.camera-ptz-stop-btn {
+    grid-area: 2 / 2;
+}
+
+.camera-ptz-pad [direction="right"] {
+    grid-area: 2 / 3;
+}
+
+.camera-ptz-pad [direction="down"] {
+    grid-area: 3 / 2;
+}
+
+.camera-ptz-speed {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    row-gap: 4px;
+}
+
+.camera-ptz-speed p {
+    font-size: 11px;
+    line-height: 1.3;
+    color: #c0d0e2;
+}
+
+/* Same height as the buttons, below its title */
 .camera-ptz-move-speed {
-    max-height: 100px;
+    height: calc(3 * var(--ptz-btn-size) + 2 * var(--ptz-gap) - 18px);
+    margin: 0;
     writing-mode: vertical-lr;
     transform: rotate(180deg);
 }
-.camera-image-text-left, .camera-image-text-right {
+
+.camera-image-texts {
     position: absolute;
-    font-family: monospace;
+    right: 10px;
+    bottom: 10px;
+    left: 10px;
     display: flex;
-    flex-direction: column;
+    align-items: flex-end;
+    column-gap: 10px;
+    pointer-events: none;
 }
-.camera-image-text-left {
-    left: 5px;
-    bottom: 5px;
+
+.camera-image-text {
+    min-width: 0;
+    padding: 3px 8px;
+    border-radius: 8px;
 }
+
+.camera-image-text p {
+    font-size: 12px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
 .camera-image-text-right {
-    right: 5px;
-    bottom: 5px;
+    margin-left: auto;
+    text-align: right;
 }
+
+/* No text, or date not known yet */
+.camera-image-text:not(:has(p:not(:empty))) {
+    display: none;
+}
+
+/* Leave the place to the PTZ buttons */
+.camera-image:has(.display-ptz-btns.visible) .camera-image-texts {
+    display: none;
+}
+
 .camera-image {
     width: 100%;
     min-height: 150px;
@@ -611,14 +931,36 @@ video, video-stream {
     touch-action: pan-x pan-y pinch-zoom !important;
 }
 
-.camera-loading, .camera-loading, .camera-disabled, .camera-error {
+/* Picture of a remote image camera, centered if it is a panorama (much wider than high) */
+.video-container img {
+    width: 100%;
+    min-height: 150px;
+    max-height: 100vh;
+    object-fit: contain;
+    border-radius: 19px 19px 0 0;
+}
+
+.camera-image:fullscreen video, .camera-image:fullscreen img {
+    border-radius: 0;
+}
+
+/* Same height as the picture of the camera, or more if the message is too long */
+.camera-loading, .camera-disabled, .camera-error {
+    --message-ratio: var(--camera-ratio, 16 / 9);
     flex-direction: column;
     justify-content: center;
     align-items: center;
     row-gap: 15px;
+    box-sizing: border-box;
     width: 100%;
-    min-height: 250px;
     height: 100%;
+    min-height: max(150px, min(100vh, 100cqw / (var(--message-ratio))));
+    padding: 15px 0;
+}
+
+/* Do not reserve the whole height of a portrait picture, as it is not about to be displayed */
+.camera-disabled {
+    --message-ratio: max(var(--camera-ratio, 16 / 9), 4 / 3);
 }
 .camera-loading img, .camera-disabled img, .camera-error img {
     width: 64px;
@@ -628,68 +970,6 @@ video, video-stream {
 .camera-error img.icon-copy {
     height: 13px !important;
     width: 13px !important;
-}
-
-#fullscreen {
-    display: grid;
-    row-gap: 15px;
-    justify-content: center;
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    z-index: 999;
-    height: 100vh;
-    max-height: 100vh;
-    background-color: #182b3e;
-    box-shadow: rgb(0 0 0) 0px 10px 13px -12px, rgb(0 0 0 / 15%) 0px 0px 10px 2px;
-}
-#fullscreen {
-    grid-template-rows: 80% 20%;
-}
-#timelapse {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    position: relative;
-    width: 100%;
-    height: 100%;
-    max-width: 100vw;
-    max-height: 100vh;
-}
-#timelapse-picture {
-    width: 100%;
-    max-width: 100vw;
-    max-height: 100vh;
-}
-#timelapse-controls {
-    position: absolute;
-    bottom: 20px;
-    left: 50%;
-    transform: translate(-50%);
-}
-#timelapse input, #timelapse select {
-    background: none;
-    border: 1px solid #ffffff30;
-    opacity: 0.8;
-    cursor: pointer;
-    background-color: #00000030;
-}
-#timelapse input:hover, #timelapse select:hover {
-    opacity: 1;
-}
-#timelapse #picture-slider {
-    width: 85vw;
-}
-
-.close-timelapse-btn, .close-fullscreen-btn {
-    width: 50px;
-    height: 50px;
-}
-#fullscreen img:first-child, #fullscreen video {
-    max-height: 100% !important;
-    max-width: 100% !important;
-    margin: auto;
 }
 
 /* The footer bottom padding also includes the height of the fixed bottom buttons (50px) */
@@ -705,95 +985,379 @@ footer {
     padding: 80px 20px 75px 20px;
 }
 
-.event-print-file-container {
-    position: fixed;
-    top: 0;
-    left: 0;
-    z-index: 999;
-    display: none;
-    width: 100%;
-    height: 100%;
-    background-color: #0e1e2f;
-    flex-direction: column;
-    justify-content: space-between;
-    align-items: center;
-}
-
-.event-print-file {
-    width: fit-content;
-    max-width: 99%;
-    margin: auto;
-}
-
-.event-print-file img, .event-print-file video {
-    width: 100%;
-    max-height: 90vh;
-}
-
-.event-media-row {
-    background-color: #22384F;
-    border-radius: 20px;
-    box-shadow: 0px 1px 5px 0px rgb(13 13 13 / 50%);
-    margin-bottom: 4px;
-}
-
-.event-media-row > div:first-child {
-    display: flex;
-    flex-direction: column;
-    column-gap: 5px;
-}
-
 .event-media {
     position: relative;
+    overflow: hidden;
+    border-radius: 14px;
 }
 
-.event-media img:not(.icon), .event-media video {
+.event-media-link, .file-unavailable {
+    display: block;
+    aspect-ratio: 16 / 9;
+    background-color: #0e1e2f;
+}
+
+.event-media-link:hover {
+    font-weight: normal;
+}
+
+.event-media-link:focus-visible {
+    outline: 2px solid #5473e8;
+    outline-offset: -2px;
+    border-radius: 14px;
+}
+
+.event-media-thumbnail {
+    display: block;
     width: 100%;
-    max-width: 100%;
-    max-height: 100%;
-    border-radius: 20px;
+    height: 100%;
+    object-fit: cover;
 }
 
-/* Event media full time */
-.event-media-file-number {
+/* Print the whole picture of the cameras rotated by 90 degrees */
+.event-media-portrait .event-media-thumbnail {
+    object-fit: contain;
+}
+
+.event-media-play {
     position: absolute;
-    top: 4px;
-    left: 7px;
+    top: 50%;
+    left: 50%;
+    width: 32px;
+    height: 32px;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background-color: #0e1e2f;
+    opacity: 0.75;
+    transition: opacity 0.2s, transform 0.2s;
 }
 
+.event-media-link:hover .event-media-play {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.1);
+}
+
+/* Readable whatever the picture behind */
+.event-media-time, .event-media-duration {
+    position: absolute;
+    padding: 2px 6px;
+    border-radius: 8px;
+    background-color: rgba(14, 30, 47, 0.7);
+    font-size: 12px;
+    line-height: 1.4 !important;
+}
+
+.event-media-time {
+    top: 6px;
+    left: 6px;
+    pointer-events: none;
+}
+
+.event-media-duration {
+    right: 6px;
+    bottom: 6px;
+}
+
+.event-media-infos {
+    padding: 5px 10px;
+    font-size: 11px;
+}
+
+/* The area around the checkbox is also clickable, not to open the file instead of selecting it */
 .event-media-checkbox-container {
     position: absolute;
-    top: 8px;
-    right: 8px;
+    top: 0;
+    right: 0;
+    padding: 6px 6px 12px 12px;
+    cursor: pointer;
 }
 
-.event-container:hover .event-media-checkbox {
-    visibility: visible;
+input[type=checkbox].event-media-checkbox, input[type=checkbox].select-all-media-checkbox {
+    display: block;
+    width: 24px;
+    height: 24px;
+    box-sizing: border-box;
+    border: 2px solid rgba(255, 255, 255, 0.85);
+    background-color: rgba(14, 30, 47, 0.4);
 }
 
-.event-media-checkbox, .select-all-media-checkbox {
-    width: 28px !important;
-    height: 28px !important;
-    opacity: 0.5;
+input[type=checkbox].select-all-media-checkbox {
+    border-color: #97a5b4;
 }
 
-.event-media-checkbox:hover, .select-all-media-checkbox:hover {
-    opacity: 1;
+input[type=checkbox].event-media-checkbox:checked, input[type=checkbox].select-all-media-checkbox:checked {
+    border-color: #15bf7f;
+    background-color: #15bf7f;
+}
+
+.event-row:has(.event-media-checkbox:checked) {
+    outline: 2px solid #15bf7f;
 }
 
 .file-unavailable {
     display: flex;
+    flex-direction: column;
     justify-content: center;
     align-items: center;
-    column-gap: 5px;
-    min-height: 180px;
-    background: #181818de;
-    border-radius: 20px 20px 2px 2px;
+    row-gap: 5px;
+    text-align: center;
 }
 
-.file-unavailable p {
+/**
+ *  Media files viewer, and timelapse of a camera
+ */
+body:has(#event-viewer, #timelapse) {
+    overflow: hidden;
+}
+
+/* Above the box to download or delete the selected files (z-index 1000) */
+#event-viewer, #timelapse {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 1001;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
     width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    background-color: #0e1e2f;
+    outline: none;
+}
+
+/* Above the viewer: deletion of the file being viewed and messages */
+.confirm-box[confirm-box-id="delete-viewed-media"], body:has(#event-viewer, #timelapse) :is(.alert, .alert-success, .alert-error) {
+    z-index: 1002;
+}
+
+.event-viewer-header, .timelapse-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 20px;
+}
+
+.event-viewer-camera, .timelapse-camera {
+    font-weight: bold;
+}
+
+.event-viewer-position, .timelapse-position {
+    font-size: 13px;
+}
+
+.event-viewer-media, .timelapse-picture {
+    position: relative;
+    min-width: 0;
+}
+
+.event-viewer-media video, .event-viewer-media img, .timelapse-picture img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.event-viewer-error {
+    display: none;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max-content;
+    max-width: 80%;
+    padding: 10px 15px;
+    transform: translate(-50%, -50%);
+    border-radius: 14px;
+    background-color: rgba(14, 30, 47, 0.85);
     text-align: center;
+}
+
+#event-viewer[error] .event-viewer-error {
+    display: block;
+}
+
+.event-viewer-footer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    row-gap: 10px;
+    padding: 12px 20px 20px 20px;
+}
+
+.event-viewer-footer > div {
+    display: flex;
+    column-gap: 30px;
+}
+
+.event-viewer-infos {
+    font-size: 12px;
+    text-align: center;
+}
+
+.event-viewer-btn, .timelapse-btn {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+    opacity: 0.75;
+    transition: opacity 0.2s;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.event-viewer-btn img, .timelapse-btn img {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.event-viewer-btn:hover, .timelapse-btn:hover {
+    opacity: 1;
+}
+
+.event-viewer-btn:focus-visible, .timelapse-btn:focus-visible {
+    outline: 2px solid #5473e8;
+    outline-offset: 2px;
+}
+
+.event-viewer-btn:disabled, .timelapse-btn:disabled {
+    opacity: 0.2;
+    cursor: default;
+}
+
+/* The streams are not displayed behind the timelapse, to avoid CPU loads */
+body:has(#timelapse) .camera-image {
+    visibility: hidden;
+}
+
+.timelapse-header > div:last-child {
+    display: flex;
+    column-gap: 10px;
+}
+
+/* This icon has no margins, unlike the other ones */
+.timelapse-fullscreen-btn {
+    padding: 8px;
+}
+
+/* Digits of the same width, for the text and the slider not to move when playing */
+.timelapse-position, .timelapse-slider p {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Message printed instead of the picture */
+.timelapse-picture:not(:has(img)) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.timelapse-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px 15px;
+    padding: 12px 20px 20px 20px;
+}
+
+.timelapse-footer .timelapse-btn {
+    flex: none;
+}
+
+.timelapse-slider {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    column-gap: 10px;
+}
+
+.timelapse-slider p {
+    font-size: 13px;
+}
+
+.timelapse-slider input {
+    flex: 1;
+    min-width: 0;
+    cursor: pointer;
+}
+
+/* Phone: the slider takes the whole width, above the other controls */
+@media (max-width: 700px) {
+    .timelapse-slider {
+        flex: 1 0 100%;
+        order: -1;
+    }
+
+    .timelapse-footer :is(input[type=date], select) {
+        flex: 1;
+        width: auto;
+        min-width: 0;
+    }
+}
+
+/* Phone in landscape mode: keep the height for the picture */
+@media (orientation: landscape) and (max-height: 500px) {
+    .timelapse-header, .timelapse-footer {
+        padding: 5px 15px;
+    }
+}
+
+/* Phone in landscape mode: keep the whole height for the video, with the buttons on the side */
+@media (orientation: landscape) and (max-height: 500px) {
+    #event-viewer {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-rows: auto minmax(0, 1fr);
+    }
+
+    .event-viewer-media {
+        grid-row: 1 / 3;
+        grid-column: 1;
+    }
+
+    .event-viewer-header, .event-viewer-footer {
+        grid-column: 2;
+        padding: 10px;
+    }
+
+    .event-viewer-header {
+        justify-content: center;
+    }
+
+    .event-viewer-header > div, .event-viewer-infos {
+        display: none;
+    }
+
+    .event-viewer-footer > div {
+        flex-direction: column;
+        justify-content: space-evenly;
+        height: 100%;
+    }
+}
+
+/* Tablet configuration */
+@media (min-width: 600px) {
+    .events-filters > div, .event-date-title {
+        width: auto;
+    }
+
+    .events-filters input.event-date-input {
+        flex: none;
+    }
+
+    .event-camera {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+/* With a mouse, the checkboxes are only printed when hovering the event, or when some of its files are selected */
+@media (min-width: 1025px) and (hover: hover) {
+    .event-container:not(:hover, [selecting], :has(:focus-visible)) :is(.event-media-checkbox, .select-all-media-checkbox) {
+        visibility: hidden;
+    }
 }
 
 /**
@@ -883,45 +1447,52 @@ footer {
         justify-content: flex-end;
     }
 
-    .event-camera {
-        grid-template-columns: repeat(4, 1fr);
-    }
-
     .event-metadata {
+        flex-shrink: 0;
         flex-direction: column;
-        align-items: center;
-        row-gap: 20px;
-        width: 250px;
-        margin-left: 20px;
-        margin-right: 20px;
-        margin-bottom: 0;
+        flex-wrap: nowrap;
+        row-gap: 12px;
+        width: 210px;
+        margin-right: 10px;
+        text-align: center;
     }
 
     .event-camera-name {
-        align-items: center;
+        flex: none;
     }
 
-    .event-files-count {
-        justify-content: center;
+    /* Events without any media file (e.g. all deleted): on a single line */
+    .event-container:not(:has(.event-row)) .event-metadata {
+        flex-direction: row;
+        column-gap: 20px;
+        width: auto;
+        margin-right: 20px;
     }
 
-    .event-id {
-        align-self: center;
+    .event-container:not(:has(.event-row)) .event-details {
+        flex-direction: row;
+        column-gap: 20px;
     }
 
-    .event-media-checkbox, .select-all-media-checkbox {
-        width: 22px !important;
-        height: 22px !important;
+    .event-details {
+        flex-direction: column;
+        row-gap: 6px;
+        order: 0;
     }
 
-    .event-media-checkbox {
-        visibility: hidden;
+    .event-camera {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 20px;
     }
 
-    .play-picture-btn {
-        max-width: 100%;
-        max-height: 100%;
-        object-fit: cover;
+    .event-media-play {
+        width: 40px;
+        height: 40px;
+    }
+
+    .event-media-infos {
+        padding: 8px 12px;
+        font-size: 12px;
     }
 
     .motion-file-btns {
@@ -947,20 +1518,77 @@ footer {
         justify-content: flex-end;
         align-items: center;
         column-gap: 12px;
-        margin-right: 15px;
+    }
+
+    /* Current layout (see camera.js) */
+    :root[live-grid-columns="2"] .live-layout-btn[columns="2"],
+    :root[live-grid-columns="3"] .live-layout-btn[columns="3"],
+    :root[live-grid-columns="4"] .live-layout-btn[columns="4"] {
+        filter: none;
+    }
+
+    .live-layout-btn:not(:hover) div {
+        background-color: #c0d0e2;
     }
 
     #camera-grid-container {
-        grid-template-columns: repeat(3, 1fr);
+        /* Number of cameras per row chosen by the user (see camera.js) */
+        grid-template-columns: repeat(var(--live-grid-columns, 3), minmax(0, 1fr));
+        /* Fill the empty spaces left before a wide camera with the next ones */
+        grid-auto-flow: dense;
     }
 
-    .camera-ptz-btn-container img {
-        width: 30px !important;
-        height: 30px !important;
+    .camera-container {
+        position: relative;
+        /* Number of columns of the camera, limited to those of the grid (see events/camera/resize.js) */
+        grid-column: span min(var(--camera-columns, 1), var(--live-grid-columns, 3));
     }
 
-    #fullscreen {
-        grid-template-rows: 85% 15%;
+    .camera-resize-handle {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: absolute;
+        z-index: 1;
+        top: 0;
+        width: 16px;
+        height: 100%;
+        cursor: ew-resize;
+        touch-action: none;
+        user-select: none;
+        opacity: 0;
+        transition: opacity 0.1s;
+    }
+
+    .camera-resize-handle-left {
+        left: -10px;
+    }
+
+    .camera-resize-handle-right {
+        right: -10px;
+    }
+
+    .camera-resize-handle::before {
+        content: '';
+        width: 5px;
+        height: 40px;
+        border-radius: 5px;
+        background-color: white;
+    }
+
+    .camera-container:hover .camera-resize-handle {
+        opacity: 0.4;
+    }
+
+    /* Always visible on a touch screen, where there is no hover */
+    @media (hover: none) {
+        .camera-resize-handle {
+            opacity: 0.4;
+        }
+    }
+
+    .camera-container .camera-resize-handle:hover, .camera-container .camera-resize-handle.resizing {
+        opacity: 1;
     }
 
     .bottom-buttons {

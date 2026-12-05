@@ -7,10 +7,17 @@ use Controllers\System\Monitoring\Memory as Memory;
 use Controllers\System\Monitoring\Disk as Disk;
 use Controllers\Mail;
 use Exception;
+use Error;
 use JsonException;
 
 class Monitoring extends \Controllers\Service\Service
 {
+    // Number of days CPU, memory and disk usage are kept
+    public const RETENTION = 30;
+
+    // Number of seconds between two measures of the CPU usage
+    private const INTERVAL = 5;
+
     private $monitoringController;
     private $motionServiceController;
     private $userController;
@@ -31,45 +38,74 @@ class Monitoring extends \Controllers\Service\Service
     {
         parent::log('Starting system monitoring');
 
+        // The CPU usage is the average between two readings of the CPU times: since the last measure for the web interface,
+        // and since the last minute for the database
+        $lastCpuTimes = Cpu::getTimes();
+        $minuteCpuTimes = $lastCpuTimes;
+        $minute = date('H:i');
+
         while (true) {
-            $currentSecond = date('s');
-            $cpuUsage      = Cpu::getUsage();
-            $memoryUsage   = Memory::getUsage();
-            $diskUsage     = Disk::getUsage('/');
+            // Sleep to the next interval
+            sleep(self::INTERVAL - (time() % self::INTERVAL));
 
-            // Create resources/monitoring/ directory if not exists
-            if (!is_dir(ROOT . '/public/resources/monitoring/')) {
-                if (!mkdir(ROOT . '/public/resources/monitoring/', 0755, true)) {
-                    parent::logError('Could not create monitoring resources directory');
+            $now = time();
+            $isNewMinute = date('H:i', $now) != $minute;
+
+            try {
+                // Always measure the CPU usage first, so that it does not depend on the other measures
+                $cpuTimes = Cpu::getTimes();
+                $this->write('cpu-usage', Cpu::getAverageUsage($lastCpuTimes, $cpuTimes));
+                $lastCpuTimes = $cpuTimes;
+
+                // Memory and disk usage vary slowly, measure them every 10 seconds
+                if ($now % 10 < self::INTERVAL or $isNewMinute) {
+                    $memoryUsage = Memory::getUsage();
+                    $diskUsage   = Disk::getUsage('/');
+
+                    $this->write('memory-usage', $memoryUsage);
+                    $this->write('disk-usage', $diskUsage);
                 }
+
+                // Every minute, log to database
+                if ($isNewMinute) {
+                    parent::log('Logging system monitoring data to database');
+                    // Add to database
+                    $this->monitoringController->set(Cpu::getAverageUsage($minuteCpuTimes, $cpuTimes), $memoryUsage, $diskUsage);
+
+                    $minuteCpuTimes = $cpuTimes;
+                    $minute = date('H:i', $now);
+
+                    // Delete old monitoring data
+                    $this->monitoringController->clean(self::RETENTION);
+                }
+            } catch (Exception | Error $e) {
+                // Do not stop monitoring, it will be retried at the next interval
+                parent::logError('Error while monitoring system usage: ' . $e->getMessage());
             }
+        }
+    }
 
-            // Write to file
-            if (!file_put_contents(ROOT . '/public/resources/monitoring/cpu-usage', $cpuUsage)) {
-                parent::logError('Could not write CPU usage to file');
+    /**
+     *  Write a measure to its file, read by the web interface
+     *  The file is replaced in a single operation, so that it is never read while it is empty
+     */
+    private function write(string $name, string $value): void
+    {
+        $dir = ROOT . '/public/resources/monitoring';
+
+        // PHP keeps the result of is_dir() in cache, while the directory may have been deleted since the last measure
+        clearstatcache();
+
+        // Create resources/monitoring/ directory if not exists
+        if (!is_dir($dir)) {
+            if (!mkdir($dir, 0755, true)) {
+                parent::logError('Could not create monitoring resources directory');
+                return;
             }
+        }
 
-            if (!file_put_contents(ROOT . '/public/resources/monitoring/memory-usage', $memoryUsage)) {
-                parent::logError('Could not write memory usage to file');
-            }
-
-            if (!file_put_contents(ROOT . '/public/resources/monitoring/disk-usage', $diskUsage)) {
-                parent::logError('Could not write disk usage to file');
-            }
-
-            // If interval is :00 (every minute), log to databse
-            if ($currentSecond == '00') {
-                parent::log('Logging system monitoring data to database');
-                // Add to database
-                $this->monitoringController->set($cpuUsage, $memoryUsage, $diskUsage);
-
-                // Delete old monitoring data (older than 30 days)
-                $this->monitoringController->clean(30);
-            }
-
-            // Sleep to the next 10 second interval
-            $sleepTime = 10 - (time() % 10);
-            sleep($sleepTime);
+        if (file_put_contents($dir . '/.' . $name, $value) === false or !rename($dir . '/.' . $name, $dir . '/' . $name)) {
+            parent::logError('Could not write ' . $name . ' to file');
         }
     }
 
@@ -84,6 +120,9 @@ class Monitoring extends \Controllers\Service\Service
 
         if ($this->motionServiceController->isRunning() === true) {
             $status = 'active';
+        } else {
+            $motionEventController = new \Controllers\Motion\Event();
+            $motionEventController->endInterrupted();
         }
 
         $this->motionServiceController->setStatusInDb($status);

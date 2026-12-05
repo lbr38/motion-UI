@@ -76,7 +76,7 @@ $(document).on('click', '#motion-autostart-log-btn', function () {
         // Print error alert:
         true
     ).then(function () {
-        mymodal.print(jsonValue.message, __('MOTION AUTOSTART LOG'));
+        mymodal.scroll(mymodal.print(jsonValue.message, __('MOTION AUTOSTART LOG')), 'bottom');
     });
 });
 
@@ -122,105 +122,98 @@ function eventDateSelect(dateStart, dateEnd)
 }
 
 /**
- *  Event: vizualize event image
+ *  Print the box to download or delete the selected media files, or close it if no media file is selected
  */
-$(document).on('click','.play-picture-btn',function () {
-    html = '<div id="fullscreen">'
-    + '<div class="flex align-item-center">'
-    + '<img src="' + $(this).attr('src') + '" title="' + __('Full screen event picture') + '" />'
-    + '</div>'
-    + '<div class="flex align-item-center justify-center">'
-    + '<img src="/assets/icons/close.svg" class="close-fullscreen-btn pointer lowopacity" title="' + __('Close fullscreen') + '">'
-    + '</div>'
-    + '</div>';
-
-    // Append the fullscreen div to the body
-    $('body').append(html);
-});
-
-/**
- *  Event: close event picture or video
- */
-$(document).on('click','.event-print-file-close-btn',function () {
-    /**
-     *  Mask container div
-     */
-    $('.event-print-file-container').hide();
-
-    /**
-     *  Clear div
-     */
-    $('.event-print-file').html('');
-});
-
-/**
- *  Event: on event media checkbox checked
- */
-$(document).on('click','input[class=event-media-checkbox]',function () {
-    var eventId = $(this).attr('event-id');
-
+function printMediaSelection()
+{
     // Get checked checkboxes
     const checkboxes = $('#events-captures-div').find('input[class=event-media-checkbox]:checked');
 
     // If no checkbox is selected
     if (checkboxes.length == 0) {
-        // Hide confirm box, checkboxes and 'Select all' button
+        // Hide confirm box and checkboxes
         myconfirmbox.close();
-        $('#events-captures-div').find('input[class=event-media-checkbox]').removeAttr('style');
-        $('#events-captures-div').find('.select-all-media-checkbox').hide();
+        $('#events-captures-div').find('.event-container').removeAttr('selecting');
+        $('#events-captures-div').find('.select-all-media-checkbox').prop('checked', false);
         return;
+    }
+
+    const buttons = [{
+        'text': __('Download'),
+        'callback': function () {
+            mymotionmedia.download(checkboxes);
+        }
+    }];
+
+    // Only if the user is allowed to delete the selected media(s)
+    const deletable = checkboxes.closest('.event-row:not([deletable])').length == 0;
+
+    if (deletable) {
+        buttons.push({
+            'text': __('Delete'),
+            'color': 'red',
+            'callback': function () {
+                mymotionmedia.delete(checkboxes);
+            }
+        });
     }
 
     // Print confirm box to download or delete selected media(s)
     myconfirmbox.print(
         {
             'id': 'download-delete-media',
-            'title': __('Download or delete selected media(s)'),
+            'title': deletable ? __('Download or delete selected media(s)') : __('Download selected media(s)'),
             'message': sprintf(_n('%d media selected', '%d medias selected', checkboxes.length), checkboxes.length),
-            'buttons': [
-            {
-                'text': __('Download'),
-                'callback': function () {
-                    mymotionmedia.download(checkboxes);
-                }
-            },
-            {
-                'text': __('Delete'),
-                'color': 'red',
-                'callback': function () {
-                    mymotionmedia.delete(checkboxes);
-                }
-            }]
+            'buttons': buttons
         }
     );
 
-    // Print related 'Select all' button
-    $('#events-captures-div').find('.select-all-media-checkbox[event-id="' + eventId + '"]').css('display', 'initial');
+    // Print all the checkboxes of the events having selected media files
+    $('#events-captures-div').find('.event-container').each(function () {
+        const total = $(this).find('input[class=event-media-checkbox]').length;
+        const selected = $(this).find('input[class=event-media-checkbox]:checked').length;
 
-    // Print all related checkboxes with opacity 1
-    $('#events-captures-div').find('input[class=event-media-checkbox][event-id="' + eventId + '"]').css('visibility', 'visible');
-    $('#events-captures-div').find('input[class=event-media-checkbox][event-id="' + eventId + '"]').css('opacity', '1');
+        $(this).attr('selecting', selected > 0 ? '' : null);
+        $(this).find('.select-all-media-checkbox').prop('checked', total > 0 && selected == total);
+    });
+}
+
+/**
+ *  Update the selection box after the events list has been reloaded: some or all of the selected media files may not be in the list anymore
+ *  (e.g. another date or page), they must not be downloaded or deleted
+ */
+function updateMediaSelection()
+{
+    const box = $('#confirm-box').attr('confirm-box-id');
+    const selected = $('#events-captures-div').find('input[class=event-media-checkbox]:checked').length;
+
+    // The deletion being confirmed is only canceled if none of its media files is in the list anymore
+    if (box == 'download-delete-media' || (box == 'delete-media' && selected == 0)) {
+        printMediaSelection();
+    }
+}
+
+/**
+ *  Event: on event media checkbox checked
+ */
+$(document).on('click','input[class=event-media-checkbox]',function () {
+    printMediaSelection();
 });
 
 /**
  *  Event: on 'Select all' button click
  */
 $(document).on('click',".select-all-media-checkbox",function () {
-    const eventId = $(this).attr('event-id');
+    const event = $(this).closest('.event-container');
 
-    if ($(this).is(':checked')) {
-        // Loop on all unchecked checkboxes and check them
-        $('#events-captures-div').find('input[class=event-media-checkbox][event-id="' + eventId + '"]:not(:checked)').each(function () {
-            $(this).click();
-        });
-    } else {
-        // Uncheck all checkboxes
-        $('#events-captures-div').find('input[class=event-media-checkbox][event-id="' + eventId + '"]').each(function () {
-            if ($(this).is(':checked')) {
-                $(this).click();
-            }
-        });
+    // Show the files that are about to be selected
+    if (this.checked) {
+        event.find('.event-camera').addClass('event-camera-expanded');
     }
+
+    event.find('input[class=event-media-checkbox]').prop('checked', this.checked);
+
+    printMediaSelection();
 });
 
 /**

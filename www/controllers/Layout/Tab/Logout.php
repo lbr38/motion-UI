@@ -11,6 +11,9 @@ class Logout
         // Start the session
         \Controllers\App\Session::start();
 
+        // Revoke the persistent login token of this device ("Remember me"), otherwise the user would be logged in again
+        \Controllers\User\LoginToken::revoke();
+
         // Reset the session array
         $_SESSION = [];
 

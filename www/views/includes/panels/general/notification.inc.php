@@ -66,7 +66,7 @@ else :
         <div class="form-block">
             <?php
             if (!empty($notification['Title'])) : ?>
-                <h5 class="margin-top-10 margin-bottom-10"><?= strtoupper($notification['Title']) ?></h5>
+                <h5 class="margin-top-10 margin-bottom-10 uppercase"><?= $notification['Title'] ?></h5>
                 <?php
             endif ?>
 

@@ -54,6 +54,9 @@ class Main
         if (!defined('CAMERAS_ONVIF_DIR')) {
             define('CAMERAS_ONVIF_DIR', CAMERAS_DIR . '/onvif');
         }
+        if (!defined('CAMERAS_REMOTE_IMAGES_DIR')) {
+            define('CAMERAS_REMOTE_IMAGES_DIR', CAMERAS_DIR . '/remote-images');
+        }
         if (!defined('CAPTURES_DIR')) {
             define('CAPTURES_DIR', '/var/lib/motion');
         }

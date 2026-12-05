@@ -1,0 +1,6 @@
+- Multiple Motion-UI servers: manage them from a servers list and switch between them at any time
+- Long-press the app icon to open a server directly
+- With an up-to-date server, your password is no longer stored: the app uses a revocable login token
+- With an older server, the stored password is better protected
+- Fixed a flaw allowing another app to retrieve your credentials
+- Fixed a crash after restoring a backup

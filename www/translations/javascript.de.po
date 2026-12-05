@@ -24,29 +24,23 @@ msgid "Are you sure you want to delete this camera?"
 msgstr "Möchten Sie diese Kamera wirklich löschen?"
 
 #: public/resources/js/camera.js public/resources/js/classes/Motion/Media.js
+#: public/resources/js/classes/Motion/Viewer.js
 #: public/resources/js/events/user/userspace.js public/resources/js/motion.js
 msgid "Delete"
 msgstr "Löschen"
 
-#: public/resources/js/camera.js public/resources/js/events/camera/buttons.js
+#: public/resources/js/events/camera/buttons.js
 msgid "Your browser does not support fullscreen mode."
 msgstr "Ihr Browser unterstützt den Vollbildmodus nicht."
-
-#: public/resources/js/camera.js
-msgid "No timelapse date found"
-msgstr "Kein Zeitraffer-Datum gefunden"
-
-#: public/resources/js/camera.js
-msgid "No timelapse max range found"
-msgstr "Kein maximaler Zeitraffer-Bereich gefunden"
-
-#: public/resources/js/camera.js
-msgid "No timelapse images to play"
-msgstr "Keine Zeitraffer-Bilder zum Abspielen"
 
 #: public/resources/js/classes/Camera.js
 msgid "Stream error"
 msgstr "Stream-Fehler"
+
+#: public/resources/js/classes/Camera/ImageConnect.js
+#: public/resources/js/classes/Camera/Timelapse.js
+msgid "No picture available"
+msgstr "Kein Bild verfügbar"
 
 #: public/resources/js/classes/Camera/MSEConnect.js
 msgid "Stream connection failed"
@@ -81,9 +75,19 @@ msgid "No frames received"
 msgstr "Keine Bilder empfangen"
 
 #: public/resources/js/classes/ConfirmBox.js
-#: public/resources/js/classes/Modal.js public/resources/js/classes/Panel.js
+#: public/resources/js/classes/Modal.js
+#: public/resources/js/classes/Motion/Viewer.js
+#: public/resources/js/classes/Panel.js
 msgid "Close"
 msgstr "Schließen"
+
+#: public/resources/js/classes/Modal.js
+msgid "Go to the top"
+msgstr "Zum Anfang"
+
+#: public/resources/js/classes/Modal.js
+msgid "Go to the bottom"
+msgstr "Zum Ende"
 
 #: public/resources/js/classes/ConfirmBox.js
 msgid "Error: no function specified for this button"
@@ -169,6 +173,24 @@ msgid_plural "Are you sure you want to delete %d medias?"
 msgstr[0] "Möchten Sie %d Medium wirklich löschen?"
 msgstr[1] "Möchten Sie %d Medien wirklich löschen?"
 
+#: public/resources/js/classes/Motion/Viewer.js
+msgid "Your browser cannot play this video, but you can download it."
+msgstr ""
+"Ihr Browser kann dieses Video nicht abspielen, Sie können es aber "
+"herunterladen."
+
+#: public/resources/js/classes/Motion/Viewer.js
+msgid "Previous"
+msgstr "Zurück"
+
+#: public/resources/js/classes/Motion/Viewer.js public/resources/js/motion.js
+msgid "Download"
+msgstr "Herunterladen"
+
+#: public/resources/js/classes/Motion/Viewer.js
+msgid "Next"
+msgstr "Weiter"
+
 #: public/resources/js/classes/Select2.js
 msgid "Select..."
 msgstr "Auswählen..."
@@ -232,6 +254,18 @@ msgstr "Benutzer löschen"
 msgid "Delete user %s?"
 msgstr "Benutzer %s löschen?"
 
+#: public/resources/js/events/user/userspace.js
+msgid "Log out of all devices"
+msgstr "Von allen Geräten abmelden"
+
+#: public/resources/js/events/user/userspace.js
+msgid "Log out of all the devices remembered at login, including this one?"
+msgstr "Von allen bei der Anmeldung gemerkten Geräten abmelden, einschließlich dieses Geräts?"
+
+#: public/resources/js/events/user/userspace.js
+msgid "Log out"
+msgstr "Abmelden"
+
 #: public/resources/js/general.js
 msgid "Copy to clipboard"
 msgstr "In die Zwischenablage kopieren"
@@ -257,16 +291,12 @@ msgid "MOTION AUTOSTART LOG"
 msgstr "MOTION-AUTOSTART-PROTOKOLL"
 
 #: public/resources/js/motion.js
-msgid "Full screen event picture"
-msgstr "Ereignisbild im Vollbild"
-
-#: public/resources/js/motion.js
-msgid "Close fullscreen"
-msgstr "Vollbild schließen"
-
-#: public/resources/js/motion.js
 msgid "Download or delete selected media(s)"
 msgstr "Ausgewählte Medien herunterladen oder löschen"
+
+#: public/resources/js/motion.js
+msgid "Download selected media(s)"
+msgstr "Ausgewählte Medien herunterladen"
 
 #: public/resources/js/motion.js
 #, javascript-format
@@ -274,10 +304,6 @@ msgid "%d media selected"
 msgid_plural "%d medias selected"
 msgstr[0] "%d Medium ausgewählt"
 msgstr[1] "%d Medien ausgewählt"
-
-#: public/resources/js/motion.js
-msgid "Download"
-msgstr "Herunterladen"
 
 #: public/resources/js/pre/motion.js
 msgid "Error loading size"

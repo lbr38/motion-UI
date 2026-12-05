@@ -9,6 +9,7 @@ $mypermission = new \Controllers\User\Permission();
  *  Get total cameras and cameras Ids
  */
 $cameraTotal = $mycamera->getTotal();
+$cameraVisibleTotal = $cameraTotal;
 
 /**
  *  If there are cameras, get their IDs and the cameras grid order
@@ -29,6 +30,11 @@ if ($cameraTotal > 0) {
  */
 if (!IS_ADMIN) {
     $permissions = $mypermission->get($_SESSION['id']);
+
+    // Count the cameras the user is allowed to see
+    if ($cameraTotal > 0) {
+        $cameraVisibleTotal = count(array_intersect($camerasOrder, $mypermission->getCurrentUserCamerasAccess()));
+    }
 }
 
 /**

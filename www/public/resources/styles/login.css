@@ -26,6 +26,52 @@
     width: 250px;
 }
 
+/* "Remember me": discreet, centered under the password field (same colors as the inputs and their placeholder) */
+#login-remember {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    column-gap: 8px;
+    margin: 4px 0 2px;
+    cursor: pointer;
+    user-select: none;
+}
+
+#login-remember span {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.62);
+    transition: color 0.2s ease;
+}
+
+#login-remember:hover span, #login-remember input:checked + span {
+    color: #ffffff;
+}
+
+#login-remember input[type=checkbox] {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    background-color: #22384F;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+#login-remember:hover input[type=checkbox] {
+    border-color: rgba(255, 255, 255, 0.5);
+}
+
+#login-remember input[type=checkbox]:checked {
+    background-color: #15bf7f;
+    border-color: #15bf7f;
+}
+
+/* Check icon sized to the smaller checkbox */
+#login-remember input[type=checkbox]:checked::before {
+    width: 14px !important;
+    height: 14px !important;
+    background-size: 14px 14px;
+}
+
 #login-error {
     width: 90vw;
     max-width: 90vw;

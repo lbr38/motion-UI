@@ -13,6 +13,9 @@ function loadEventDateTotalMediaSize()
     // Get selected cameras from select
     const cameras = $('#events-filter-cameras').val();
 
+    // Another date may have been selected when the server answers: do not print the size next to it
+    const target = '#event-date-total-size[event-date="' + date + '"]';
+
     ajaxRequest(
         // Controller:
         'motion',
@@ -28,8 +31,8 @@ function loadEventDateTotalMediaSize()
         // Print error alert:
         true
     ).then(function () {
-        $('#event-date-total-size').html('(' + jsonValue.message + ')');
+        $(target).html('(' + jsonValue.message + ')');
     }).catch(function () {
-        $('#event-date-total-size').html(__('Error loading size'));
+        $(target).html(__('Error loading size'));
     });
 }

@@ -28,6 +28,15 @@ if ($_POST['action'] == "change-password" and !empty($_POST['id']) and !empty($_
 }
 
 /**
+ *  Revoke all the persistent login tokens ("Remember me") of the current user, the user is then logged out by the client
+ */
+if ($action == 'logout-all-devices') {
+    \Controllers\User\LoginToken::revokeUser($_SESSION['id']);
+
+    response(HTTP_OK, '');
+}
+
+/**
  *  Create a new user
  */
 if ($action == 'create-user' and !empty($_POST['username']) and !empty($_POST['role'])) {

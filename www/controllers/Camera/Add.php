@@ -18,6 +18,7 @@ class Add extends Camera
         }
 
         $cameraStreamController = new \Controllers\Camera\Stream();
+        $remoteImageController = new \Controllers\Camera\RemoteImage();
         $motionParams = [];
         $go2rtcStreams = [];
         $ffmpeg = false;
@@ -40,6 +41,19 @@ class Add extends Camera
         }
 
         /**
+         *  If camera is a remote image, download its picture before adding the camera: this also checks that the URL is valid
+         */
+        $isRemoteImage = RemoteImage::isRemoteImage($params['main-stream-device']);
+
+        if ($isRemoteImage) {
+            $picture = $remoteImageController->get($params['main-stream-device']);
+
+            // Ignore the params that are not relevant
+            $params = array_merge($params, RemoteImage::PARAMS);
+            $params['main-stream-resolution'] = $picture['width'] . 'x' . $picture['height'];
+        }
+
+        /**
          *  Get camera configuration template
          */
         $configuration = $this->cameraConfigController->getTemplate();
@@ -58,6 +72,9 @@ class Add extends Camera
         // If camera is a http:// camera, use mjpeg mode for streaming
         if (preg_match('#^https?://#', $configuration['main-stream']['device'])) {
             $configuration['stream']['technology'] = 'mjpeg';
+        }
+        if ($isRemoteImage) {
+            $configuration['stream']['technology'] = 'image';
         }
 
         /**
@@ -150,21 +167,28 @@ class Add extends Camera
             $this->motionConfigController->disable($id);
         }
 
-        /**
-         *  Define proper stream URLs for go2rtc
-         */
-        $go2rtcStreams = $this->generateGo2rtcStreams($id, $configuration);
+        if ($isRemoteImage) {
+            /**
+             *  A remote image has no stream, save its picture
+             */
+            $remoteImageController->save($id, $picture);
+        } else {
+            /**
+             *  Define proper stream URLs for go2rtc
+             */
+            $go2rtcStreams = $this->generateGo2rtcStreams($id, $configuration);
 
-        /**
-         *  Add a new stream in go2rtc
-         */
-        $this->go2rtcController->addStream($id, $go2rtcStreams);
+            /**
+             *  Add a new stream in go2rtc
+             */
+            $this->go2rtcController->addStream($id, $go2rtcStreams);
+        }
 
         /**
          *  Add new camera Id to the order
          */
         $cameraStreamController->addToOrder($id);
 
-        unset($configuration, $configurationJson, $motionConfiguration, $motionConfigurationJson, $cameraStreamController);
+        unset($configuration, $configurationJson, $motionConfiguration, $motionConfigurationJson, $cameraStreamController, $remoteImageController, $picture);
     }
 }

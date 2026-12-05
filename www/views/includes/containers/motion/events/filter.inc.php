@@ -1,16 +1,20 @@
 <?php
-// Get date from cookies if there are (and valid), else set today's date
-if (empty($_COOKIE['event-date']) or !\Controllers\Utils\Validate::isDate($_COOKIE['event-date'])) {
+// Get date from cookies if there are (valid and not in the future), else set today's date
+if (empty($_COOKIE['event-date']) or !\Controllers\Utils\Validate::isDate($_COOKIE['event-date']) or $_COOKIE['event-date'] > DATE_YMD) {
     $eventDate = DATE_YMD;
 } else {
     $eventDate = $_COOKIE['event-date'];
 } ?>
 
 <section class="main-container">
-    <div class="flex flex-wrap align-item-center column-gap-20">
+    <div class="events-filters flex flex-wrap align-item-center column-gap-20">
         <div>
             <h6><?= __('SELECT DATE') ?></h6>
-            <input type="date" class="input-medium event-date-input" value="<?= $eventDate ?>" />
+            <div class="flex align-item-center column-gap-5">
+                <button type="button" class="event-date-btn pagination-btn-previous" title="<?= __('Previous day') ?>">❮</button>
+                <input type="date" class="input-medium event-date-input" value="<?= $eventDate ?>" max="<?= DATE_YMD ?>" server-time="<?= date('c') ?>" autocomplete="off" />
+                <button type="button" class="event-date-btn pagination-btn-next" title="<?= __('Next day') ?>" <?= $eventDate == DATE_YMD ? 'disabled' : '' ?>>❯</button>
+            </div>
         </div>
 
         <div>

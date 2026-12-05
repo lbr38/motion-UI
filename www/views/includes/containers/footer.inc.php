@@ -80,14 +80,14 @@
  *  Additional JS classes and files to load, depending on the current page
  */
 if (in_array(__ACTUAL_URI__[1], ['', 'live'])) {
-    $jsClasses = ['Camera', 'Camera/MSEConnect', 'Camera/WebRTCConnect'];
-    $jsFiles = ['events/camera/buttons', 'events/camera/edit', 'events/camera/ptz', 'camera', 'motion', 'stream/webrtc'];
+    $jsClasses = ['Camera', 'Camera/MSEConnect', 'Camera/WebRTCConnect', 'Camera/ImageConnect', 'Camera/Timelapse'];
+    $jsFiles = ['events/camera/buttons', 'events/camera/edit', 'events/camera/ptz', 'events/camera/resize', 'events/camera/timelapse', 'camera', 'motion', 'stream/webrtc'];
 }
 if (__ACTUAL_URI__[1] == 'motion') {
     $jsFiles = ['camera', 'events/motion/motion', 'motion'];
 }
 if (__ACTUAL_URI__[1] == 'events') {
-    $jsClasses = ['Motion/Media'];
+    $jsClasses = ['Motion/Media', 'Motion/Viewer'];
     $jsFiles = ['camera', 'events/motion/event', 'motion'];
 }
 

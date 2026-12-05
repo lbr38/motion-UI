@@ -10,6 +10,9 @@ use Controllers\Filesystem\Directory;
 
 class Event
 {
+    // Default number of days to keep the events medias
+    public const DEFAULT_RETENTION = 30;
+
     private $model;
     private $layoutContainerReloadController;
     private $logController;
@@ -50,6 +53,11 @@ class Event
         }
 
         /**
+         *  Motion only processes one event at a time for each camera: if another one is still in progress, its end has been missed
+         */
+        $this->model->endInterrupted($cameraId);
+
+        /**
          *  Add event to database
          */
         $this->model->new($motionEventId, $motionEventIdShort, $dateStart, $timeStart, $cameraId);
@@ -82,6 +90,15 @@ class Event
          */
         $this->layoutContainerReloadController->reload('motion/events/list');
         $this->layoutContainerReloadController->reload('buttons/bottom');
+    }
+
+    /**
+     *  End all the events that are still in progress, to be used when motion is not running: they have been interrupted
+     *  (e.g. the container has been stopped), motion will never signal their end
+     */
+    public function endInterrupted(): void
+    {
+        $this->model->endInterrupted();
     }
 
     /**
@@ -178,46 +195,32 @@ class Event
         }
 
         /**
-         *  Attach file to event
+         *  Read the resolution, framerate and duration from the file itself. The values provided by motion are the ones of the detection stream,
+         *  while the recorded stream may be another one (high resolution stream): only use them if the file cannot be read
          */
-        $this->model->attachFile($motionEventId, $file, Convert::sizeToHuman(filesize($file), true), $width, $height, $fps, $changed_pixels);
+        $properties = $this->getFileProperties($file);
 
         /**
-         *  If the file is a movie, then create a thumbnail image for it
+         *  Attach file to event
          */
-        if (preg_match('/\.(mp4|mkv|mov|webm)$/', $file)) {
-            /**
-             *  Create thumbnail if not already exist
-             */
-            if (!file_exists($file . '.thumbnail.avif')) {
-                /**
-                 *  First, get the duration of the movie
-                 */
-                $myprocess = new \Controllers\Process("/usr/bin/mediainfo --Output='General;%Duration%' " . escapeshellarg($file));
-                $myprocess->execute();
-                $output = $myprocess->getOutput();
-                $myprocess->close();
+        $this->model->attachFile(
+            $motionEventId,
+            $file,
+            Convert::sizeToHuman(filesize($file), true),
+            $properties['width'] ?? $width,
+            $properties['height'] ?? $height,
+            $properties['fps'] ?? $fps,
+            $properties['duration'] ?? null,
+            $changed_pixels
+        );
 
-                /**
-                 *  If duration has been found, then create thumbnail
-                 */
-                if (!empty(trim($output))) {
-                    $duration = $output;
-
-                    /**
-                     *  Duration is in milliseconds, so convert it to seconds
-                     */
-                    $totalSeconds = $duration / 1000;
-
-                    /**
-                     *  Create thumbnail at the middle of the movie
-                     */
-                    $myprocess = new \Controllers\Process('/usr/bin/ffmpeg -loglevel error -ss ' . gmdate("H:i:s", (int) ($totalSeconds / 2)) . ' -i ' . escapeshellarg($file) . ' -vf "scale=320:320:force_original_aspect_ratio=decrease" -frames:v 1 -c:v libsvtav1 -preset 8 -threads 1 -crf 32 ' . escapeshellarg($file . '.thumbnail.avif'));
-                    $myprocess->execute();
-                    $output = $myprocess->getOutput();
-                    $myprocess->close();
-                }
-            }
+        /**
+         *  If the file is a movie and its duration has been found, then create a thumbnail image for it (if not already exist), at the middle of the movie
+         */
+        if (isset($properties['duration']) and !file_exists($file . '.thumbnail.avif')) {
+            $myprocess = new \Controllers\Process('/usr/bin/ffmpeg -loglevel error -ss ' . gmdate("H:i:s", (int) ($properties['duration'] / 2)) . ' -i ' . escapeshellarg($file) . ' -vf "scale=320:320:force_original_aspect_ratio=decrease" -frames:v 1 -c:v libsvtav1 -preset 8 -threads 1 -crf 32 ' . escapeshellarg($file . '.thumbnail.avif'));
+            $myprocess->execute();
+            $myprocess->close();
         }
 
         /**
@@ -231,6 +234,79 @@ class Event
          *  Refresh page
          */
         $this->layoutContainerReloadController->reload('motion/events/list');
+    }
+
+    /**
+     *  Return the properties of a media file, read from the file itself: width, height, fps and duration (in seconds)
+     *  The properties that cannot be found are not returned (e.g. a picture has no framerate and no duration)
+     */
+    public function getFileProperties(string $file): array
+    {
+        $properties = [];
+
+        /**
+         *  Case it's a picture
+         */
+        if (preg_match('/\.(jpg|jpeg|png)$/', $file)) {
+            $size = getimagesize($file);
+
+            if ($size !== false) {
+                $properties['width'] = $size[0];
+                $properties['height'] = $size[1];
+            }
+
+            return $properties;
+        }
+
+        /**
+         *  Case it's a movie
+         */
+        $myprocess = new \Controllers\Process('/usr/bin/ffprobe -loglevel quiet -select_streams v:0 -show_entries stream=width,height,avg_frame_rate:format=duration -of default=noprint_wrappers=1 ' . escapeshellarg($file));
+        $myprocess->execute();
+        $output = $myprocess->getOutput();
+        $myprocess->close();
+
+        // One property per line, e.g. width=1920, avg_frame_rate=25/1, duration=14.792000
+        foreach (explode("\n", $output) as $line) {
+            [$name, $value] = array_pad(explode('=', trim($line), 2), 2, '');
+
+            if (in_array($name, ['width', 'height']) and (int) $value > 0) {
+                $properties[$name] = (int) $value;
+            }
+
+            if ($name == 'avg_frame_rate') {
+                [$frames, $seconds] = array_pad(explode('/', $value), 2, 1);
+
+                // 0/0 if the framerate is unknown
+                if ((int) $frames > 0 and (int) $seconds > 0) {
+                    $properties['fps'] = (int) round($frames / $seconds);
+                }
+            }
+
+            // Rounded down, as the video players do
+            if ($name == 'duration' and is_numeric($value)) {
+                $properties['duration'] = max(1, (int) $value);
+            }
+        }
+
+        return $properties;
+    }
+
+    /**
+     *  Return the start time of a media file, as a timestamp
+     *  It is part of the default file names (see Motion\Template), otherwise use the date of the file, which is the end of the recording for a movie
+     */
+    public function getFileTime(string $file, int $duration = 0): int
+    {
+        if (preg_match('/(\d{4}-\d{2}-\d{2})_(\d{2})h(\d{2})m(\d{2})s/', basename($file), $matches)) {
+            $time = strtotime($matches[1] . ' ' . $matches[2] . ':' . $matches[3] . ':' . $matches[4]);
+
+            if ($time !== false) {
+                return $time;
+            }
+        }
+
+        return filemtime($file) - $duration;
     }
 
     /**
@@ -337,6 +413,22 @@ class Event
     }
 
     /**
+     *  Get the Ids of the cameras having events on the specified date, including the cameras that have been deleted since
+     */
+    public function getCamerasIdsByDate(string $date): array
+    {
+        return $this->model->getCamerasIdsByDate($date);
+    }
+
+    /**
+     *  Get the last date having events before the specified date, for the specified cameras or for all cameras (null)
+     */
+    public function getPreviousDate(string $date, array|null $cameras = null): string
+    {
+        return $this->model->getPreviousDate($date, $cameras);
+    }
+
+    /**
      *  Get files recorded for the specified date and camera(s)
      */
     public function getFilesByDateAndCamera(string $date, array $cameras): array
@@ -384,14 +476,6 @@ class Event
     public function getFilesByMotionEventId(string $motionEventId)
     {
         return $this->model->getFilesByMotionEventId($motionEventId);
-    }
-
-    /**
-     *  Return total files count from an event
-     */
-    public function getTotalFilesByMotionEventId(string $motionEventId)
-    {
-        return count($this->model->getFilesByMotionEventId($motionEventId));
     }
 
     /**
@@ -501,18 +585,30 @@ class Event
              */
             $filePath = $this->model->getFilePath($fileId);
 
-            /**
-             *  Check that file is writeable
-             */
-            if (!is_writeable($filePath)) {
-                throw new Exception(sprintf(__('File %s is not writeable'), '<b>' . $filePath . '</b>'));
+            if (empty($filePath)) {
+                throw new Exception(__('The specified file is invalid.'));
             }
 
             /**
-             *  Delete file
+             *  Delete file, unless it has already been deleted in the meantime (e.g. by another user): the next ones still have to be
              */
-            if (!unlink($filePath)) {
-                throw new Exception(sprintf(__('Could not delete file %s'), '<b>' . $filePath . '</b>'));
+            if (file_exists($filePath)) {
+                if (!is_writeable($filePath)) {
+                    throw new Exception(sprintf(__('File %s is not writeable'), '<b>' . $filePath . '</b>'));
+                }
+
+                if (!unlink($filePath)) {
+                    throw new Exception(sprintf(__('Could not delete file %s'), '<b>' . $filePath . '</b>'));
+                }
+            }
+
+            /**
+             *  Delete its thumbnail, if any (movies only)
+             */
+            foreach (['.thumbnail.avif', '.thumbnail.jpg'] as $extension) {
+                if (file_exists($filePath . $extension) and !unlink($filePath . $extension)) {
+                    throw new Exception(sprintf(__('Could not delete file %s'), '<b>' . $filePath . $extension . '</b>'));
+                }
             }
         }
     }

@@ -4,7 +4,7 @@ namespace Controllers\App;
 
 /**
  *  Authorization of the requests to the resources served by nginx without PHP: camera streams (go2rtc), motion media files,
- *  timelapse pictures, motion-UI websocket server and monitoring files
+ *  timelapse pictures, remote image cameras pictures, motion-UI websocket server and monitoring files
  *  Called by nginx (auth_request) before serving them, see public/auth.php
  */
 class Auth
@@ -56,10 +56,10 @@ class Auth
         }
 
         /**
-         *  Motion media files and timelapse pictures: they are stored in a camera-<id> directory
+         *  Motion media files, timelapse pictures and remote image cameras pictures: they are stored in a camera-<id> directory
          */
-        if (preg_match('#^/(media|timelapse)/#', $path)) {
-            if (preg_match('#^/(media|timelapse)/camera-([0-9]+)/#', $path, $matches)) {
+        if (preg_match('#^/(media|timelapse|remote-image)/#', $path)) {
+            if (preg_match('#^/(media|timelapse|remote-image)/camera-([0-9]+)/#', $path, $matches)) {
                 return self::cameraAccess((int) $matches[2]);
             }
 
