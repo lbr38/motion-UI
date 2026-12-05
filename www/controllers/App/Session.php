@@ -66,11 +66,16 @@ class Session
 
         /**
          *  If the user is not authenticated (empty username or role) or if the session has reached the timeout,
-         *  then redirect to logout page
+         *  then try to authenticate him with his persistent login token ("Remember me"), otherwise redirect to logout page
          */
         if (!self::valid()) {
-            header('Location: /logout');
-            exit();
+            if (!\Controllers\User\LoginToken::restore()) {
+                header('Location: /logout');
+                exit();
+            }
+
+            // The new session has been closed after being saved: reopen it
+            self::start();
         }
 
         /**

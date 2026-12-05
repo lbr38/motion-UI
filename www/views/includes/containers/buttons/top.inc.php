@@ -1,9 +1,11 @@
 <section class="top-buttons margin-top-5 margin-bottom-30 reloadable-container" container="buttons/top">
-    <div class="flex column-gap-20">
-        <div id="cpu-usage-container" class="flex column-gap-10 align-item-center margin-left-15" title="<?= __('CPU usage') ?>">
-            <img src="/assets/icons/cpu.svg" class="icon-medium icon-np lowopacity-cst margin-right-0" />
-            <img id="cpu-usage-loading" src="/assets/icons/loading.svg" class="mediumopacity-cst icon-medium" />
-            <p id="cpu-usage" class="lowopacity-cst font-size-12"></p>
+    <div class="flex column-gap-5 align-item-center">
+        <div id="cpu-usage-container" class="flex column-gap-8 align-item-center margin-left-15" title="<?= __('CPU usage') ?>">
+            <div class="status-icon">
+                <img src="/assets/icons/cpu.svg" class="icon-medium icon-np lowopacity-cst margin-right-0" />
+                <span id="cpu-usage-icon" class="round-item"></span>
+            </div>
+            <p id="cpu-usage" class="lowopacity-cst font-size-12"><img id="cpu-usage-loading" src="/assets/icons/loading.svg" class="icon-medium" /></p>
         </div>
 
         <?php
@@ -16,7 +18,7 @@
             $title = __('Motion detection is stopped');
         } ?>
 
-        <div class="flex column-gap-10 align-item-center" title="<?= $title ?>">
+        <div class="status-icon" title="<?= $title ?>">
             <img src="/assets/icons/motion.svg" class="icon-medium icon-np lowopacity-cst margin-right-0" />
             <span class="round-item bkg-<?= $iconColor ?>"></span>
         </div>
@@ -36,11 +38,7 @@
 
     <script>
         $(document).ready(function () {
-            mysystem.getCpuUsage();
-
-            setInterval(() => {
-                mysystem.getCpuUsage();
-            }, 10000); // Refresh every 10 seconds
+            mysystem.watchCpuUsage();
         });
     </script>
 </section>

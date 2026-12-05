@@ -4,11 +4,18 @@ $(document).ready(function () {
     /**
      *  Setting live grid layout
      */
-    var gridLayout = mycookie.get('liveGridLayout');
-    if (gridLayout != null) {
-        $('#camera-grid-container').css('grid-template-columns', 'repeat(' + gridLayout + ', 1fr)');
-    }
+    setLiveGridLayout(localStorage.getItem('liveGridLayout') ?? 3);
 });
+
+/**
+ *  Set the number of cameras per row
+ *  On the page itself: the grid and its layout buttons are replaced each time the cameras are reloaded
+ *  @param {*} columns
+ */
+function setLiveGridLayout(columns)
+{
+    $(':root').css('--live-grid-columns', columns).attr('live-grid-columns', columns);
+}
 
 /**
  *  Load stream page (cameras image and timestamp)
@@ -108,7 +115,8 @@ function reloadTimestamp()
         var seconds = date.getSeconds().toString().padStart(2, '0');
         var dateTime = year + '-' + month + '-' + day + ' ' + hours + ':' + minutes + ':' + seconds;
 
-        $('.camera-image').find('p.camera-image-timestamp').each(function () {
+        // A remote image displays the date of its picture instead (see ImageConnect.js)
+        $('.camera-image:not([stream-technology="image"])').find('p.camera-image-timestamp').each(function () {
             $(this).text(dateTime);
         });
     }, 1000);
@@ -118,12 +126,11 @@ function reloadTimestamp()
  *  Event: change live grid layout
  */
 $(document).on('click','.live-layout-btn',function () {
+    const gridLayout = $(this).attr('columns');
 
-    var gridLayout = $(this).attr('columns');
+    setLiveGridLayout(gridLayout);
 
-    $('#camera-grid-container').css('grid-template-columns', 'repeat(' + gridLayout + ', 1fr)');
-
-    document.cookie = "liveGridLayout=" + gridLayout + "; Secure";
+    localStorage.setItem('liveGridLayout', gridLayout);
 });
 
 /**
@@ -290,6 +297,9 @@ $(document).on('click','.delete-camera-btn',function () {
                     ).then(function () {
                         mypanel.close('camera/edit');
 
+                        // Disconnect the camera, otherwise its stream or picture would still be requested
+                        Camera.safeDisconnect(window.cameraInstances[cameraId], cameraId);
+
                         // Remove camera container
                         $('.camera-container[camera-id="' + cameraId + '"]').remove();
                     });
@@ -309,325 +319,15 @@ $(document).on('click','.configure-camera-btn',function () {
 });
 
 /**
- *  Event: show camera timelapse
- */
-$(document).on('click','.timelapse-camera-btn',function (e) {
-    // Prevent parent to be triggered
-    e.stopPropagation();
-
-    var cameraId = $(this).attr('camera-id');
-
-    ajaxRequest(
-        // Controller:
-        'timelapse',
-        // Action:
-        'get-timelapse',
-        // Data:
-        {
-            cameraId: cameraId
-        },
-        // Print success alert:
-        false,
-        // Print error alert:
-        true
-    ).then(function () {
-        $('body').append(jsonValue.message);
-
-        // Set timelapse on fullscreen
-        const timelapseContainer = document.querySelector('div#timelapse');
-
-        if (timelapseContainer.requestFullscreen) {
-            timelapseContainer.requestFullscreen();
-        } else if (timelapseContainer.webkitRequestFullscreen) { // Safari
-            timelapseContainer.webkitRequestFullscreen();
-        } else if (timelapseContainer.msRequestFullscreen) { // IE/Edge
-            timelapseContainer.msRequestFullscreen();
-        } else {
-            // Fallback for browsers that don't support fullscreen API
-            alert(__('Your browser does not support fullscreen mode.'));
-            return;
-        }
-
-        // Temporary hide all other stream images to avoid CPU loads
-        $('.camera-image').hide();
-    });
-});
-
-/**
- *  Event: select another timelapse date
- */
-$(document).on('change','#timelapse-date-input',function () {
-    var date = $(this).val();
-    var cameraId = $(this).attr('camera-id');
-    var status = $('#picture-slider').attr('status');
-
-    /**
-     *  Insert timelapse-date-changed in local storage to stop the timelapse if it is playing
-     */
-    if (status == 'playing') {
-        localStorage.setItem('timelapse-date-changed', true);
-    }
-
-    ajaxRequest(
-        // Controller:
-        'timelapse',
-        // Action:
-        'get-timelapse-by-date',
-        // Data:
-        {
-            cameraId: cameraId,
-            date: date
-        },
-        // Print success alert:
-        false,
-        // Print error alert:
-        true
-    ).then(function () {
-        /**
-         *  Replace with new content
-         */
-        $('#timelapse').html(jsonValue.message);
-    });
-});
-
-/**
- *  Event: play timelapse
- */
-$(document).on('click','#timelapse-play-btn',function () {
-    /**
-     *  Call async function to play timelapse
-     */
-    playTimelapse()
-});
-
-/**
- *  Play timelapse
- */
-function playTimelapse()
-{
-    /**
-     *  Retrieve camera id, date, max range and all pictures names
-     */
-    var cameraId = $('#picture-slider').attr('camera-id');
-    var date = $('#picture-slider').attr('date');
-    var max = $('#picture-slider').attr('max');
-    var pictures = $('timelapse-data').attr('pictures');
-    var speed = $('#timelapse-speed-input').val();
-
-    /**
-     *  Quit if no date was found
-     */
-    if (!date) {
-        myalert.print(__('No timelapse date found'), 'error');
-        return;
-    }
-
-    /**
-     *  Quit if no max range was found
-     */
-    if (!max) {
-        myalert.print(__('No timelapse max range found'), 'error');
-        return;
-    }
-
-    /**
-     *  Quit if no pictures were found
-     */
-    if (!pictures) {
-        myalert.print(__('No timelapse images to play'), 'error');
-        return;
-    }
-
-    /**
-     *  Quit if max = 0
-     */
-    if (max == 0) {
-        myalert.print(__('No timelapse images to play'), 'error');
-        return;
-    }
-
-    /**
-     *  Explode pictures string to array, to get all pictures with an index
-     */
-    var pictures = pictures.split(',');
-
-    /**
-     *  Set slider status to 'playing'
-     *  Change button to 'pause' button
-     */
-    $('#picture-slider').attr('status', 'playing');
-    $('#timelapse-play-btn').hide();
-    $('#timelapse-pause-btn').css('display', 'inline-flex');
-
-    /**
-     *  Get the current slider value as index, and convert it to integer
-     *  This will be the starting point of the timelapse
-     */
-    var index = parseInt($('#picture-slider').val());
-
-    /**
-     *  Convert max to integer
-     */
-    max = parseInt(max);
-
-    /**
-     *  If current index is greater or equal to max, then reset index to 0
-     *  This means that the timelapse has reached the end (previous play was finished)
-     *  So we start again from the beginning
-     */
-    if (index >= max) {
-        index = 0;
-    }
-
-    /**
-     *  Define timelapse object
-     */
-    const timelapse = {
-        images: pictures,
-        index: index,
-        imgElement: $("#timelapse-picture"),
-        loadNextImage: function () {
-            if (this.index < this.images.length) {
-                /**
-                 *  Quit if timelapse div was closed
-                 */
-                if ($('#timelapse').length == 0) {
-                    return;
-                }
-
-                /**
-                 *  Quit if timelapse is in pause mode
-                 */
-                if ($('#picture-slider').attr('status') == 'pause') {
-                    return;
-                }
-
-                /**
-                 *  Quit if timelapse-date-changed is set in local storage
-                 *  This means that the user has changed the date while the timelapse is playing so we stop the timelapse and
-                 *  remove the 'timelapse-date-changed' from local storage
-                 */
-                if (localStorage.getItem('timelapse-date-changed')) {
-                    localStorage.removeItem('timelapse-date-changed');
-                    return;
-                }
-
-                /**
-                 *  Get timelapsed speed again, in case the user changed it while the timelapse is playing
-                 */
-                var speed = $('#timelapse-speed-input').val();
-
-                /**
-                 *  Get JPEG picture filename from the array
-                 *  e.g. timelapse_08-17-50.avif
-                 */
-                var picture = pictures[this.index];
-
-                /**
-                 *  Define the path to the target picture
-                 */
-                var path = '/timelapse/camera-' + cameraId + '/' + date + '/' + picture;
-
-                /**
-                 *  Extract the time from the picture name
-                 */
-                var time = picture.split('_')[1].split('.')[0];
-                var hour = time.split('-')[0];
-                var min = time.split('-')[1];
-                var sec = time.split('-')[2];
-
-                /**
-                 *  Create a new Image object and set its src to the target picture path
-                 */
-                const nextImage = new Image();
-                nextImage.src = path;
-
-                /**
-                 *  Once the image is fully loaded, update the image <img> and the slider value
-                 */
-                nextImage.onload = () => {
-                    /**
-                     *  Always define index from the current slider value (in case the user changed the slider value while the timelapse is playing)
-                     *  and increment it by 1
-                     */
-                    this.index = parseInt($('#picture-slider').val()) + 1;
-
-                    // Image is fully loaded, update the slider value
-                    $('#picture-slider').val(this.index);
-
-                    // Update the picture time
-                    $('#picture-time').text(hour + ':' + min + ':' + sec);
-
-                    this.imgElement.attr("src", path);
-
-                    setTimeout(() => this.loadNextImage(), speed); // Pause
-                };
-            }
-
-            /**
-             *  If the index reaches the max range, then stop the timelapse
-             */
-            if (this.index == this.images.length) {
-                $('#picture-slider').attr('status', 'pause');
-                $('#timelapse-play-btn').css('display', 'inline-flex');
-                $('#timelapse-pause-btn').hide();
-            }
-        }
-    };
-
-    /**
-     *  Start timelapse
-     */
-    timelapse.loadNextImage();
-}
-
-/**
- *  Event: pause timelapse
- */
-$(document).on('click','#timelapse-pause-btn',function () {
-    /**
-     *  Change button to 'play' button
-     *  Set the slider in pause mode
-     */
-    $('#timelapse-pause-btn').hide();
-    $('#timelapse-play-btn').css('display', 'inline-flex');
-    $('#picture-slider').attr('status', 'pause');
-});
-
-/**
- *  Event: close timelapse screen
- */
-$(document).on('click','.close-timelapse-btn',function () {
-    // Show all stream images
-    $('.camera-image').show();
-
-    $('#timelapse').remove();
-});
-
-/**
- *  Event: close camera full screen
- */
-$(document).on('click','.close-fullscreen-btn',function () {
-    // Show all stream images
-    $('.camera-image').show();
-
-    // Remove the fullscreen div
-    $('#fullscreen').remove();
-});
-
-/**
  *  Event: exit browser fullscreen mode (Esc key)
  *  This is different than clicking the close button
  */
 $(document).on('fullscreenchange' ,function () {
     // If fullscreen mode is exited, show or hide some elements and buttons that are available or hidden in normal mode
     if (!document.fullscreenElement) {
-        // Show all stream images
-        $('.camera-image').show();
         $('.fullscreen-close-btn').hide();
         $('.fullscreen-btn').css('display', 'flex');
         $('.timelapse-camera-btn').css('display', 'flex');
-        $('#timelapse').remove();
     }
 });
 

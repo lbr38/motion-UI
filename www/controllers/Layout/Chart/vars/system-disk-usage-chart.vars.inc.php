@@ -26,7 +26,12 @@ if ($timeEnd >= time() - 60) {
  *  Prepare chart data
  */
 $options['title']['text'] = __('Disk usage (%)');
+$options['dataZoom']['wheel']['ctrlKey'] = true;
 $options['init-zoom'] = 60;
+$options['yaxis']['min'] = 0;
+$options['yaxis']['max'] = 100;
+// Measures are taken every minute: beyond 5 minutes, the service was stopped
+$options['max-gap'] = 300;
 $datasets[0]['color'] = '#F32F63';
 $datasets[0]['name'] = __('Disk usage');
 

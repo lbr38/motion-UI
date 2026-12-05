@@ -20,7 +20,7 @@ class Controller
         /**
          *  If target URI is login or logout then load minimal necessary
          */
-        if ($targetUri == 'login' or $targetUri == 'logout' or $targetUri == 'media') {
+        if ($targetUri == 'login' or $targetUri == 'logout') {
             new Autoloader('minimal');
         } else {
             new Autoloader();

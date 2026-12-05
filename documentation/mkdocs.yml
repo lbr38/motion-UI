@@ -1,0 +1,127 @@
+# 
+# Material icons: https://squidfunk.github.io/mkdocs-material/reference/icons-emojis/
+#
+
+# -- Site settings --
+site_name: Motion-UI
+site_description: A web interface to manage your own NVR with motion
+site_url: https://lbr38.github.io/motion-UI/
+
+# -- Theme --
+theme:
+  name: material
+  language: en
+  logo: assets/logo.svg
+  palette:
+    # Light mode
+    - scheme: default
+      primary: indigo
+      accent: teal
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+
+    # Dark mode
+    - scheme: slate
+      primary: indigo
+      accent: teal
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+
+  features:
+    - navigation.instant          # Instant navigation (fetch + replace)
+    - navigation.instant.prefetch # Prefetch pages on hover
+    - navigation.tracking         # URL reflects the visible section
+    - navigation.tabs             # Main navigation tabs
+    - navigation.sections         # Sections in the sidebar
+    - navigation.expand
+    - navigation.top              # Back to top button
+    - navigation.indexes          # Section index pages
+    - search.suggest              # Search suggestions
+    - search.highlight            # Search result highlighting
+    - content.code.copy           # Copy button on code blocks
+    - content.code.annotate       # Annotations in code
+    - content.tabs.link           # Linked tabs between sections
+    - content.tooltips            # Enhanced tooltips on links
+    - toc.follow                  # Table of contents follows scroll
+    - toc.integrate
+
+# -- Plugins --
+plugins:
+  - search
+
+# -- Markdown Extensions --
+markdown_extensions:
+  - admonition                              # Admonitions (note, tip, warning...)
+  - pymdownx.details                        # Collapsible admonitions
+  - pymdownx.superfences                    # Advanced code blocks
+    
+  - pymdownx.tabbed:                        # Content tabs
+      alternate_style: true
+  - pymdownx.highlight:                     # Syntax highlighting
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite                   # Inline code highlighting
+  - pymdownx.snippets                       # File inclusion
+  - pymdownx.emoji:                         # Emojis and icons
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+  - attr_list                               # HTML attributes on elements
+  - md_in_html                              # Markdown inside HTML
+  - tables                                  # Tables
+  - footnotes                               # Footnotes
+  - pymdownx.critic                         # Change tracking
+  - pymdownx.caret                          # Superscript and insertion
+  - pymdownx.keys                           # Keyboard shortcuts
+  - pymdownx.mark                           # Text highlighting
+  - pymdownx.tilde                          # Subscript and strikethrough
+  - toc:                                    # Table of contents
+      permalink: true
+  - pymdownx.tasklist:                      # Task lists
+      custom_checkbox: true
+  - def_list                                # Definition lists
+  - abbr                                    # Abbreviations
+
+# -- Navigation --
+nav:
+  - Overview: index.md
+  - Getting Started:
+    - Requirements: getting-started/requirements.md
+    - Standard installation: getting-started/installation.md
+    - Reverse proxy: getting-started/reverseproxy.md
+    - External access: getting-started/external-access.md
+  - Configuration:
+    - Camera settings: configuration/camera-settings.md
+    - Users: configuration/users.md
+    - Settings: configuration/settings.md
+  - Usage:
+    - Manage cameras: usage/cameras.md
+    - Live view: usage/live.md
+    - Autostart: usage/autostart.md
+    - Alerts: usage/alerts.md
+    - Motion events: usage/events.md
+    - Timelapse: usage/timelapse.md
+    - Stats and monitoring: usage/stats-monitoring.md
+  - Administration:
+    - Update Motion-UI: administration/update.md
+    - Backup and restore: administration/backup-restore.md
+    - Troubleshooting: administration/troubleshooting.md
+  - Reference:
+    - Miscellaneous and tips: reference/miscellaneous.md
+
+
+# -- Custom CSS --
+extra_css:
+  - https://fonts.googleapis.com/css2?family=Orbitron:wght@700&display=swap
+  - assets/extra.css
+
+# -- Footer --
+extra:
+  version:
+    provider: mike
+    default: latest
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/lbr38/motion-UI

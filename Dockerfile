@@ -54,7 +54,7 @@ RUN echo "deb https://packages.repomanager.net/repo/deb/motionui-nginx/trixie/ng
 # Install dependencies
 COPY --from=motion-build /motion-runtime-deps.txt /tmp/motion-runtime-deps.txt
 RUN apt-get update -y -qq && \
-    apt-get install -y -qq findutils iputils-ping iputils-arping apt-transport-https dnsutils vim ffmpeg mediainfo postfix python3-psutil curl \
+    apt-get install -y -qq findutils iputils-ping iputils-arping apt-transport-https dnsutils vim ffmpeg postfix python3-psutil curl \
     # Install postfix
     postfix \
     # Install motion (standby until motion is releasing a package for version 5.x.x)

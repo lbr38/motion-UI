@@ -6,6 +6,7 @@ class Camera
         this.retry = 0;
         this.mse = null; // MSE instance
         this.webrtc = null; // WebRTC instance
+        this.image = null; // Remote image instance
         
         // Store references to event listeners to be able to remove them later
         this.eventListeners = {
@@ -59,6 +60,9 @@ class Camera
             animation: 150,
             delay: 500,
             delayOnTouchOnly: true,
+            // Only the cameras can be moved, not the 'Add camera' button
+            draggable: '.camera-container',
+            // Class name of the place where the camera will be dropped
             ghostClass: 'sortable-ghost',
             // Class name of the element that should not trigger drag
             filter: '.do-not-drag',
@@ -67,17 +71,17 @@ class Camera
 
             // On drag start
             onStart: function (evt) {
-                // Set all cameras to low opacity
-                $('.camera-container').css('opacity', '0.4');
+                // Set the other cameras to low opacity
+                $(evt.from).addClass('sorting');
             },
 
             // On drag end
             onEnd: function (evt) {
                 // Reset all cameras to full opacity
-                $('.camera-container').css('opacity', '1');
+                $(evt.from).removeClass('sorting');
 
                 // Get new order of cameras
-                const order = Array.from(evt.from.children).map((el) => el.getAttribute('camera-id'));
+                const order = $(evt.from).children('.camera-container').get().map((el) => el.getAttribute('camera-id'));
 
                 // For debug purpose
                 // console.log('New order :', order);
@@ -317,6 +321,14 @@ class Camera
             this.webrtc = new WebRTCConnect();
             this.webrtc.connect(this.id);
         }
+
+        /**
+         *  Display the latest picture of a remote image (no stream)
+         */
+        if (streamTechnology == 'image') {
+            this.image = new ImageConnect(this.id);
+            this.image.connect();
+        }
     }
 
     /**
@@ -387,6 +399,12 @@ class Camera
             // Case where this.webrtc exists but has no closeConnection method
             console.warn('WebRTC instance found but no closeConnection method available for camera ' + this.id);
             this.webrtc = null;
+        }
+
+        // If it is a remote image, stop refreshing it
+        if (this.image) {
+            this.image.disconnect();
+            this.image = null;
         }
         
         console.info('Camera ' + this.id + ' disconnected and cleaned up');

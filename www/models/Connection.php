@@ -161,6 +161,7 @@ class Connection extends SQLite3
         Width INTEGER,
         Height INTEGER,
         Fps INTEGER,
+        Duration INTEGER,
         Changed_pixels INTEGER,
         Motion_id_event INTEGER NOT NULL)");
 
@@ -205,10 +206,7 @@ class Connection extends SQLite3
          *  Create settings table
          */
         $this->exec("CREATE TABLE IF NOT EXISTS settings (
-        Stream_default_technology VARCHAR(255),
-        Timelapse_interval INTEGER NOT NULL,
-        Timelapse_retention INTEGER NOT NULL,
-        Motion_events_retention INTEGER NOT NULL)");
+        Stream_default_technology VARCHAR(255))");
 
         /**
          *  If settings table is empty, fill it with default values
@@ -216,8 +214,8 @@ class Connection extends SQLite3
         $result = $this->query("SELECT * FROM settings");
         if ($this->isempty($result) === true) {
             $this->exec("INSERT INTO settings 
-            (Timelapse_interval, Timelapse_retention, Motion_events_retention)
-            VALUES ('300', '30', '30')");
+            (Stream_default_technology)
+            VALUES ('mse')");
         }
 
         /**
@@ -293,6 +291,19 @@ class Connection extends SQLite3
         Timestamp INTEGER NOT NULL)");
 
         $this->exec("CREATE INDEX IF NOT EXISTS login_attempts_index ON login_attempts (Username, Ip, Timestamp)");
+
+        /**
+         *  Generate login_tokens table if not exists (persistent login tokens, "Remember me")
+         *  Only the SHA-256 hash of the token validator is stored
+         */
+        $this->exec("CREATE TABLE IF NOT EXISTS login_tokens (
+        Id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+        Selector CHAR(24) NOT NULL UNIQUE,
+        Hash CHAR(64) NOT NULL,
+        User_id INTEGER NOT NULL,
+        Expiration INTEGER NOT NULL)");
+
+        $this->exec("CREATE INDEX IF NOT EXISTS login_tokens_user_id_index ON login_tokens (User_id)");
 
         /**
          *  Generate layout_container_state table if not exists

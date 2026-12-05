@@ -13,7 +13,9 @@ class Edit extends Camera
      */
     public function edit(int $id, array $params): void
     {
+        $remoteImageController = new \Controllers\Camera\RemoteImage();
         $go2rtcStreams = [];
+        $picture = null;
 
         if (!IS_ADMIN) {
             throw new Exception(__('You are not allowed to edit camera settings'));
@@ -62,7 +64,8 @@ class Edit extends Camera
             'main-stream-text-left', 'main-stream-text-right', 'main-stream-timestamp-left', 'main-stream-timestamp-right',
             'secondary-stream-device', 'secondary-stream-resolution', 'secondary-stream-framerate',
             'username', 'password', 'onvif-enable', 'onvif-port', 'monitoring-enable',
-            'stream-technology', 'motion-detection-enable', 'timelapse-enable'
+            'stream-technology', 'motion-detection-enable', 'motion-detection-retention', 'timelapse-enable',
+            'timelapse-interval', 'timelapse-retention', 'timelapse-period', 'timelapse-start', 'timelapse-end'
         ]);
 
         Param\Name::check($params['name']);
@@ -90,11 +93,33 @@ class Edit extends Camera
             or !in_array($params['timelapse-enable'] ?? '', ['true', 'false'], true)) {
             throw new Exception(__('Invalid parameter'));
         }
+        // Motion detection
+        Param\MotionDetectionRetention::check($params['motion-detection-retention']);
+        // Timelapse
+        Param\TimelapseInterval::check($params['timelapse-interval']);
+        Param\TimelapseRetention::check($params['timelapse-retention']);
+        Param\TimelapsePeriod::check($params['timelapse-period'], $params['timelapse-start'], $params['timelapse-end']);
         // Monitoring
         Param\MonitoringEnable::check($params['monitoring-enable']);
         // Check that monitoring recipients are valid emails
         if ($params['monitoring-enable'] == 'true' and isset($params['monitoring-recipients']) and is_array($params['monitoring-recipients'])) {
             Param\MonitoringRecipients::check($params['monitoring-recipients']);
+        }
+
+        /**
+         *  If camera is a remote image, ignore the params that are not relevant
+         */
+        $isRemoteImage = RemoteImage::isRemoteImage($params['main-stream-device']);
+
+        if ($isRemoteImage) {
+            $params = array_merge($params, RemoteImage::PARAMS);
+            $params['main-stream-resolution'] = $currentConfiguration['main-stream']['width'] . 'x' . $currentConfiguration['main-stream']['height'];
+
+            // If the URL has changed, download the picture of the new webcam: this also checks that the URL is valid
+            if ($params['main-stream-device'] !== $currentConfiguration['main-stream']['device'] or $currentConfiguration['stream']['technology'] !== 'image') {
+                $picture = $remoteImageController->get($params['main-stream-device']);
+                $params['main-stream-resolution'] = $picture['width'] . 'x' . $picture['height'];
+            }
         }
 
         /**
@@ -123,8 +148,16 @@ class Edit extends Camera
         $configuration['authentication']['password']           = Validate::string($params['password']);
         $configuration['stream']['enable']                     = $currentConfiguration['stream']['enable'];
         $configuration['stream']['technology']                 = $params['stream-technology'];
+        $configuration['grid']['columns']                      = $currentConfiguration['grid']['columns'] ?? 1;
         $configuration['motion-detection']['enable']           = $params['motion-detection-enable'];
+        $configuration['motion-detection']['retention']        = $params['motion-detection-retention'];
         $configuration['timelapse']['enable']                  = $params['timelapse-enable'];
+        $configuration['timelapse']['interval']                = $params['timelapse-interval'];
+        $configuration['timelapse']['retention']               = $params['timelapse-retention'];
+        $configuration['timelapse']['period']                  = $params['timelapse-period'];
+        // Keep the current time slot when capturing all day
+        $configuration['timelapse']['start']                   = $params['timelapse-period'] == 'time-slot' ? $params['timelapse-start'] : ($currentConfiguration['timelapse']['start'] ?? $configuration['timelapse']['start']);
+        $configuration['timelapse']['end']                     = $params['timelapse-period'] == 'time-slot' ? $params['timelapse-end'] : ($currentConfiguration['timelapse']['end'] ?? $configuration['timelapse']['end']);
         $configuration['monitoring']['enable']                 = $params['monitoring-enable'];
         $configuration['monitoring']['recipients']             = $params['monitoring-recipients'] ?? [];
         $configuration['onvif']['enable']                      = $params['onvif-enable'];
@@ -309,15 +342,31 @@ class Edit extends Camera
         $this->saveGlobalConfiguration($id, $configurationJson);
         $this->saveMotionConfiguration($id, $motionConfigurationJson);
 
-        /**
-         *  Define proper stream URLs for go2rtc
-         */
-        $go2rtcStreams = $this->generateGo2rtcStreams($id, $configuration);
+        if ($isRemoteImage) {
+            /**
+             *  A remote image has no stream: remove the previous one if any, and save the picture of the new webcam
+             */
+            $this->go2rtcController->removeStream($id, false);
 
-        /**
-         *  Update go2rtc configuration for this stream
-         */
-        $this->go2rtcController->editStream($id, $go2rtcStreams);
+            if ($picture !== null) {
+                $remoteImageController->save($id, $picture);
+            }
+        } else {
+            /**
+             *  Delete the picture if the camera was a remote image
+             */
+            $remoteImageController->delete($id);
+
+            /**
+             *  Define proper stream URLs for go2rtc
+             */
+            $go2rtcStreams = $this->generateGo2rtcStreams($id, $configuration);
+
+            /**
+             *  Update go2rtc configuration for this stream
+             */
+            $this->go2rtcController->editStream($id, $go2rtcStreams);
+        }
 
         /**
          *  Edit camera motion configuration file
@@ -333,6 +382,6 @@ class Edit extends Camera
             $this->motionConfigController->disable($id);
         }
 
-        unset($configuration, $configurationJson, $motionConfiguration, $motionConfigurationJson);
+        unset($configuration, $configurationJson, $motionConfiguration, $motionConfigurationJson, $remoteImageController, $picture);
     }
 }

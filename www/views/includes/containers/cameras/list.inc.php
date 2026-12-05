@@ -1,6 +1,6 @@
 <section class="main-container margin-top-20 reloadable-container" container="cameras/list">
     <?php
-    if ($cameraTotal > 0) : ?>
+    if ($cameraVisibleTotal > 0) : ?>
         <div id="live-grid-layout-btns" class="margin-bottom-20">
             <div>
                 <div class="grid-icon-2 live-layout-btn pointer lowopacity" columns="2" title="<?= sprintf(__('Change grid layout to %d items per row'), 2) ?>">
@@ -19,6 +19,15 @@
                     <div></div><div></div><div></div><div></div>
                 </div>
             </div>
+        </div>
+        <?php
+    endif;
+
+    // Administrators have the 'Add camera' button instead
+    if ($cameraVisibleTotal == 0 and !IS_ADMIN) : ?>
+        <div class="empty-state">
+            <p class="empty-state-title"><?= __('No camera available') ?></p>
+            <p class="note"><?= __('Your account does not have access to any camera. Please contact an administrator.') ?></p>
         </div>
         <?php
     endif ?>
@@ -64,9 +73,28 @@
                 /**
                  *  Get unseen events count
                  */
-                $eventsCount = $mymotionEvent->getUnseenCount($cameraId); ?>
+                $eventsCount = $mymotionEvent->getUnseenCount($cameraId);
 
-                <div class="camera-container" camera-id="<?= $cameraId ?>">
+                /**
+                 *  Aspect ratio of the picture, to reserve its height when it is not displayed (stream disabled, loading or in error)
+                 *  Width and height are inverted if the picture is rotated by 90 or 270 degrees
+                 */
+                $ratioWidth  = max(1, (int) $cameraRawParams['main-stream']['width']);
+                $ratioHeight = max(1, (int) $cameraRawParams['main-stream']['height']);
+
+                if (in_array($cameraRawParams['main-stream']['rotate'] ?? 0, [90, 270])) {
+                    [$ratioWidth, $ratioHeight] = [$ratioHeight, $ratioWidth];
+                } ?>
+
+                <div class="camera-container" camera-id="<?= $cameraId ?>" style="--camera-columns: <?= (int) ($cameraRawParams['grid']['columns'] ?? 1) ?>; --camera-ratio: <?= $ratioWidth . ' / ' . $ratioHeight ?>">
+                    <?php
+                    // Handles to resize the camera in the grid
+                    if (IS_ADMIN) : ?>
+                        <div class="camera-resize-handle camera-resize-handle-left do-not-drag" camera-id="<?= $cameraId ?>" title="<?= __('Drag to resize') ?>"></div>
+                        <div class="camera-resize-handle camera-resize-handle-right do-not-drag" camera-id="<?= $cameraId ?>" title="<?= __('Drag to resize') ?>"></div>
+                        <?php
+                    endif ?>
+
                     <div class="camera-output">
                         <div class="camera-image relative" camera-id="<?= $cameraId ?>" stream-technology="<?= $cameraRawParams['stream']['technology'] ?>" width="<?= $cameraRawParams['main-stream']['width'] ?>" height="<?= $cameraRawParams['main-stream']['height'] ?>">
                             <?php
@@ -98,16 +126,6 @@
                             <!-- Camera stream -->
                             <div class="video-container hide" camera-id="<?= $cameraId ?>">
                                 <video camera-id="<?= $cameraId ?>" autoplay playsinline muted poster="/assets/images/motionui-video-poster.png" <?= $videoAttribute ?>></video>
-                            </div>
-
-                            <!-- Motion detection indicator -->
-                            <div class="camera-motion-indicator flex align-item-center column-gap-10" camera-id="<?= $cameraId ?>">
-                                <?php
-                                if ($cameraRawParams['motion-detection']['enable'] == 'false' or !$motionRunning) {
-                                    echo '<span class="round-item bkg-gray" title="' . __('Motion detection is disabled') . '"></span>';
-                                } else {
-                                    echo '<span class="round-item bkg-red-blink" title="' . __('Motion detection is enabled') . '"></span>';
-                                } ?>
                             </div>
 
                             <!-- Camera top buttons and controls -->
@@ -161,69 +179,48 @@
                             </div>
 
                             <!-- PTZ buttons -->
-                            <div class="camera-ptz-btn-container do-not-drag flex-direction-column margin-top-20 hide" camera-id="<?= $cameraId ?>">
-                                <div class="flex column-gap-20 align-item-center justify-center">
-
-                                    <!-- PTZ Continuous move buttons -->
-                                    <div class="flex flex-direction-column align-item-center justify-center column-gap-10 row-gap-10">
-                                        <img src="/assets/icons/top.svg" class="camera-ptz-btn icon-mediumopacity icon-large" title="<?= __('Move to the top') ?>" camera-id="<?= $cameraId ?>" direction="up" move-type="continuous" />
-                                        
-                                        <div class="flex align-item-center column-gap-10">
-                                            <img src="/assets/icons/left.svg" class="camera-ptz-btn icon-mediumopacity icon-large" title="<?= __('Move to the left') ?>" camera-id="<?= $cameraId ?>" direction="left" move-type="continuous" />
-                                            <img src="/assets/icons/stop.svg" class="camera-ptz-stop-btn icon-mediumopacity icon-large" title="<?= __('Stop movement') ?>" camera-id="<?= $cameraId ?>" />
-                                            <img src="/assets/icons/right.svg" class="camera-ptz-btn icon-mediumopacity icon-large" title="<?= __('Move to the right') ?>" camera-id="<?= $cameraId ?>" direction="right" move-type="continuous" />
-                                        </div>
-
-                                        <img src="/assets/icons/bottom.svg" class="camera-ptz-btn icon-mediumopacity icon-large" title="<?= __('Move to the bottom') ?>" camera-id="<?= $cameraId ?>" direction="down" move-type="continuous" />
-                                    </div>
-
-                                    <!-- PTZ move speed slider -->
-                                    <div class="flex flex-direction-column align-item-center justify-center">
-                                        <p class="note"><?= __('Speed') ?></p>
-                                        <input type="range" class="camera-ptz-move-speed" min="0.1" max="1" step="0.1" value="0.5" camera-id="<?= $cameraId ?>" />
-                                    </div>
-
-                                    <!-- PTZ Discontinuous move buttons -->
-                                    <div class="flex flex-direction-column align-item-center justify-center column-gap-10 row-gap-10">
-                                        <img src="/assets/icons/up.svg" class="camera-ptz-btn icon-mediumopacity icon-large" title="<?= __('Move up') ?>" camera-id="<?= $cameraId ?>" direction="up" move-type="discontinuous" />
-                                        
-                                        <div class="flex align-item-center column-gap-45">
-                                            <img src="/assets/icons/previous.svg" class="camera-ptz-btn icon-mediumopacity icon-large" title="<?= __('Move left') ?>" camera-id="<?= $cameraId ?>" direction="left" move-type="discontinuous" />
-                                            <img src="/assets/icons/next.svg" class="camera-ptz-btn icon-mediumopacity icon-large" title="<?= __('Move right') ?>" camera-id="<?= $cameraId ?>" direction="right" move-type="discontinuous" />
-                                        </div>
-
-                                        <img src="/assets/icons/down.svg" class="camera-ptz-btn icon-mediumopacity icon-large" title="<?= __('Move down') ?>" camera-id="<?= $cameraId ?>" direction="down" move-type="discontinuous" />
-                                    </div>
+                            <div class="camera-ptz-btn-container do-not-drag hide" camera-id="<?= $cameraId ?>">
+                                <!-- PTZ Continuous move buttons -->
+                                <div class="camera-ptz-pad">
+                                    <img src="/assets/icons/top.svg" class="camera-ptz-btn" title="<?= __('Move to the top') ?>" camera-id="<?= $cameraId ?>" direction="up" move-type="continuous" />
+                                    <img src="/assets/icons/left.svg" class="camera-ptz-btn" title="<?= __('Move to the left') ?>" camera-id="<?= $cameraId ?>" direction="left" move-type="continuous" />
+                                    <img src="/assets/icons/stop.svg" class="camera-ptz-stop-btn" title="<?= __('Stop movement') ?>" camera-id="<?= $cameraId ?>" />
+                                    <img src="/assets/icons/right.svg" class="camera-ptz-btn" title="<?= __('Move to the right') ?>" camera-id="<?= $cameraId ?>" direction="right" move-type="continuous" />
+                                    <img src="/assets/icons/bottom.svg" class="camera-ptz-btn" title="<?= __('Move to the bottom') ?>" camera-id="<?= $cameraId ?>" direction="down" move-type="continuous" />
                                 </div>
 
-                                <?php
-                                if ($cameraRawParams['stream']['technology'] != 'webrtc') : ?>
-                                    <div class="margin-top-15">
-                                        <p class="note text-center"><?= __('For lower latency in movement control, please use WebRTC stream technology') ?></p>
-                                    </div>
-                                    <?php
-                                endif ?>
+                                <!-- PTZ move speed slider -->
+                                <div class="camera-ptz-speed">
+                                    <p><?= __('Speed') ?></p>
+                                    <input type="range" class="camera-ptz-move-speed" min="0.1" max="1" step="0.1" value="0.5" camera-id="<?= $cameraId ?>" />
+                                </div>
+
+                                <!-- PTZ Discontinuous move buttons -->
+                                <div class="camera-ptz-pad">
+                                    <img src="/assets/icons/up.svg" class="camera-ptz-btn" title="<?= __('Move up') ?>" camera-id="<?= $cameraId ?>" direction="up" move-type="discontinuous" />
+                                    <img src="/assets/icons/previous.svg" class="camera-ptz-btn" title="<?= __('Move left') ?>" camera-id="<?= $cameraId ?>" direction="left" move-type="discontinuous" />
+                                    <img src="/assets/icons/next.svg" class="camera-ptz-btn" title="<?= __('Move right') ?>" camera-id="<?= $cameraId ?>" direction="right" move-type="discontinuous" />
+                                    <img src="/assets/icons/down.svg" class="camera-ptz-btn" title="<?= __('Move down') ?>" camera-id="<?= $cameraId ?>" direction="down" move-type="discontinuous" />
+                                </div>
                             </div>
 
                             <!-- Left and right text / timestamp -->
-                            <div class="camera-image-text-left">
-                                <p><b><?= $cameraRawParams['main-stream']['text-left'] ?></b></p>
-
+                            <div class="camera-image-texts">
                                 <?php
-                                // Print timestamp on the right if enabled
-                                if ($cameraRawParams['main-stream']['timestamp-left'] == 'true') {
-                                    echo '<p class="camera-image-timestamp font-size-12"></p>';
-                                } ?>
-                            </div>
+                                foreach (['left', 'right'] as $side) : ?>
+                                    <div class="camera-image-text camera-image-text-<?= $side ?>">
+                                        <?php
+                                        if ($cameraRawParams['main-stream']['text-' . $side] != '') {
+                                            echo '<p><b>' . $cameraRawParams['main-stream']['text-' . $side] . '</b></p>';
+                                        }
 
-                            <div class="camera-image-text-right">
-                                <p class="text-right"><b><?= $cameraRawParams['main-stream']['text-right'] ?></b></p>
-
-                                <?php
-                                // Print timestamp on the right if enabled
-                                if ($cameraRawParams['main-stream']['timestamp-right'] == 'true') {
-                                    echo '<p class="camera-image-timestamp font-size-12"></p>';
-                                } ?>
+                                        // Print timestamp if enabled
+                                        if ($cameraRawParams['main-stream']['timestamp-' . $side] == 'true') {
+                                            echo '<p class="camera-image-timestamp"></p>';
+                                        } ?>
+                                    </div>
+                                    <?php
+                                endforeach ?>
                             </div>
                         </div>
                     </div>
@@ -231,8 +228,15 @@
                     <div class="camera-btn-div flex">
                         <div class="flex justify-space-between align-item-center column-gap-20">
                             <div class="flex flex-direction-column row-gap-2">
-                                <p class="wordbreakall font-size-13"><b><?= strtoupper($cameraRawParams['name']) ?></b></p>
-                                <p class="mediumopacity-cst font-size-13">
+                                <p class="camera-title font-size-13 uppercase">
+                                    <b><?= $cameraRawParams['name'] ?></b>
+                                    <?php
+                                    // Motion detection is not available for a remote image
+                                    if ($motionRunning and $cameraRawParams['motion-detection']['enable'] == 'true' and $cameraRawParams['stream']['technology'] != 'image') {
+                                        echo '<span class="camera-motion-label" title="' . __('Motion detection is enabled') . '">' . __('Detection') . '</span>';
+                                    } ?>
+                                </p>
+                                <p class="font-size-13">
                                     <?php
                                     $type = __('Unknown');
                                     $width = $cameraRawParams['main-stream']['width'];
@@ -251,6 +255,9 @@
                                     if (str_contains($cameraRawParams['main-stream']['device'], '/dev/video')) {
                                         $type = __('Local device');
                                     }
+                                    if ($cameraRawParams['stream']['technology'] == 'image') {
+                                        $type = 'Skaping';
+                                    }
 
                                     if ($resolution == '1280x720') {
                                         $resolution = '720p';
@@ -264,12 +271,20 @@
                                         $resolution = '4320p';
                                     }
 
-                                    echo $type . ' ● ' . $resolution;
+                                    // The gray color is not set on the whole paragraph, it would also apply to the link to the new events
+                                    echo '<span class="mediumopacity-cst font-size-13">' . $type . ' ● ' . $resolution;
+
+                                    // Date of the picture, filled when the picture is displayed (see js/classes/Camera/ImageConnect.js)
+                                    if ($cameraRawParams['stream']['technology'] == 'image') {
+                                        echo '<span class="camera-picture-date font-size-13" camera-id="' . $cameraId . '" title="' . __('Date the picture was taken') . '"></span>';
+                                    }
+
+                                    echo '</span>';
 
                                     if ($eventsCount > 0) {
                                         $eventsCount = sprintf(_n('%d new event', '%d new events', $eventsCount), $eventsCount);
 
-                                        echo ' ● <a href="/events" class="font-size-13 yellowtext">' . $eventsCount . '</a>';
+                                        echo '<span class="mediumopacity-cst font-size-13"> ● </span><a href="/events" class="font-size-13 greentext">' . $eventsCount . '</a>';
                                     } ?>
                                 </p>
                             </div>
@@ -292,7 +307,7 @@
 
         <?php
         if (IS_ADMIN) : ?>
-            <div class="add-camera-container pointer lowopacity get-panel-btn" panel="camera/add" title="<?= __('Add camera') ?>">
+            <div class="add-camera-container pointer get-panel-btn" panel="camera/add" title="<?= __('Add camera') ?>">
                 <img src="/assets/icons/plus.svg" />
                 <p class="font-size-18 margin-top-20"><?= __('Add camera') ?></p>
             </div>
@@ -300,9 +315,14 @@
         endif ?>
     </div>
 
-    <script>
-        $(document).ready(function () {
-            mycamera.sort('camera-grid-container');
-        });
-    </script>
+    <?php
+    // Only administrators can save the order of the cameras
+    if (IS_ADMIN) : ?>
+        <script>
+            $(document).ready(function () {
+                mycamera.sort('camera-grid-container');
+            });
+        </script>
+        <?php
+    endif ?>
 </section>

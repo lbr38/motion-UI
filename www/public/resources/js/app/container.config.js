@@ -3,16 +3,29 @@
  *  @type {Array}
  */
 const containersUsingMorphdom = [
+    'buttons/top',
     'motion/events/list',
 ];
+
+/**
+ *  The functions to execute before a container is reloaded, with its new content as parameter
+ */
+const preReloadFunctions = {
+    'motion/events/list': function (html) {
+        // Shift the events list without mixing up its events and media files
+        alignEventsList(html);
+    }
+};
 
 /**
  *  The functions to execute after a container is reloaded
  */
 const postReloadFunctions = {
     'motion/events/list': function () {
-        // Re-initialize video lazy loading for events list
-        initializeVideoLazyLoading();
+        // Selected media files may not be in the list anymore
+        updateMediaSelection();
+        // The event being viewed may have new media files
+        mymotionviewer.update();
         // Reload total media size for events date selector
         loadEventDateTotalMediaSize();
     }
@@ -23,9 +36,15 @@ const postReloadFunctions = {
  *  @type {Object}
  */
 const morphdomSkipRules = {
+    'buttons/top': [
+        // The CPU usage is updated on its own, see System.js
+        { element: '#cpu-usage-container', skipIf: 'always' }
+    ],
     'motion/events/list': [
-        { element: 'VIDEO', skipIf: 'playing' },
-        { element: 'VIDEO', skipIf: 'sameAttribute', attribute: 'poster-to-load' }
+        // Keep the events whose all media files are shown as they are
+        { element: '.event-camera', preserveClasses: ['event-camera-expanded'] },
+        // The new events are marked as seen once printed: keep their label until the user leaves the page
+        { element: '.event-container', preserveClasses: ['new-event'] }
     ]
 };
 

@@ -4,6 +4,7 @@ namespace Controllers\User;
 use Controllers\App\Session;
 use Controllers\Utils\Validate;
 use Exception;
+use Throwable;
 
 class Login extends User
 {
@@ -15,8 +16,9 @@ class Login extends User
 
     /**
      *  Login local user
+     *  If $remember is true, a persistent login token is also created ("Remember me")
      */
-    public function login(string $username, string $password): void
+    public function login(string $username, string $password, bool $remember = false): void
     {
         $loginModel = new \Models\User\Login();
         $ip = $_SERVER['REMOTE_ADDR'] ?? '';
@@ -74,6 +76,18 @@ class Login extends User
                 'email'      => $informations['Email'],
                 'type'       => 'local',
             ]);
+
+            /**
+             *  Create a persistent login token if the user asked to be remembered
+             *  The user is authenticated at this point: an error here must not be reported as an authentication failure
+             */
+            if ($remember) {
+                try {
+                    LoginToken::create($informations['userId']);
+                } catch (Throwable $e) {
+                    // The user will have to log in again when the session expires
+                }
+            }
 
             /**
              *  Delete 'logout' cookie if it exists

@@ -56,10 +56,14 @@ class Edit extends User
 
     /**
      *  Update user password in database
+     *  Also revoke the persistent login tokens of the user ("Remember me"): only the token of the current device is kept, when the
+     *  user changes his own password
      */
     private function updatePassword(int $id, string $hashedPassword): void
     {
         $this->model->updatePassword($id, $hashedPassword);
+
+        LoginToken::revokeUser($id, $id == ($_SESSION['id'] ?? null));
     }
 
     /**
