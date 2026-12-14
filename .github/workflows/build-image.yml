@@ -43,4 +43,4 @@ jobs:
           file: Dockerfile
           push: true
           tags: lbr38/motionui:latest, lbr38/motionui:${{ env.VERSION }}
-          platforms: linux/amd64,linux/arm/v7,linux/arm64
+          platforms: linux/amd64,linux/arm64
