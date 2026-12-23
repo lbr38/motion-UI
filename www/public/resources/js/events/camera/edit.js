@@ -18,6 +18,52 @@ $(document).on('click', '.form-param[param-name="onvif-enable"]', function () {
 });
 
 /**
+ *  Event: enable timelapse param in camera edit form
+ */
+$(document).on('click', '.form-param[param-name="timelapse-enable"]', function () {
+    // If checked, show the timelapse settings
+    $('#timelapse-fields').toggleClass('hide', !$(this).is(':checked'));
+});
+
+/**
+ *  Event: show the start and end times only if the timelapse images are captured during a time slot
+ */
+$(document).on('change', '.form-param[param-name="timelapse-period"]', function () {
+    $('#timelapse-time-slot').toggleClass('hide', $(this).val() !== 'time-slot');
+});
+
+/**
+ *  Event: enable monitoring param in camera edit form
+ */
+$(document).on('click', '.form-param[param-name="monitoring-enable"]', function () {
+    // If checked, show the recipients
+    $('#monitoring-fields').toggleClass('hide', !$(this).is(':checked'));
+});
+
+/**
+ *  Event: warn that no email will be sent if there is no monitoring recipient
+ */
+$(document).on('change', '.form-param[param-name="monitoring-recipients"]', function () {
+    $('#monitoring-no-recipient').toggleClass('hide', $(this).val().length > 0);
+});
+
+/**
+ *  Return true if the URL is a Skaping page: the camera is a remote image, without video stream
+ *  Same condition as RemoteImage::isRemoteImage() (PHP)
+ */
+function isRemoteImage(url)
+{
+    return /^https?:\/\/(www\.)?skaping\.com(\/|$)/i.test(url);
+}
+
+/**
+ *  Event: hide the params that are only relevant for a video stream if the camera is a remote image
+ */
+$(document).on('input', '.form-param[param-name="main-stream-device"]', function () {
+    $(this).closest('form').find('.video-stream-params').toggleClass('hide', isRemoteImage($(this).val()));
+});
+
+/**
  *  Last stream info request id, per stream ('main' or 'secondary')
  *  Used to ignore the responses of outdated requests (URL or credentials changed again in the meantime)
  */
@@ -36,7 +82,8 @@ function fetchStreamInfo(stream)
     const password = $('.form-param[param-name="password"]').val();
     var url = $('.form-param[param-name="' + stream + '-stream-device"]').val();
 
-    if (!url) {
+    // Nothing to fetch, or remote image: there is no video stream
+    if (!url || isRemoteImage(url)) {
         return;
     }
 

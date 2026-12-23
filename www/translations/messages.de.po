@@ -15,6 +15,89 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+#: config/service-units.php
+msgid "Files cleanup"
+msgstr "Dateibereinigung"
+
+#: config/service-units.php
+msgid "Ensures temporary and old files are cleaned up"
+msgstr "Löscht temporäre und alte Dateien"
+
+#: config/service-units.php
+msgid "Notifications"
+msgstr "Benachrichtigungen"
+
+#: config/service-units.php
+msgid "Retrieve new notifications from GitHub"
+msgstr "Ruft neue Benachrichtigungen von GitHub ab"
+
+#: config/service-units.php
+msgid "System monitoring"
+msgstr "Systemüberwachung"
+
+#: config/service-units.php
+msgid "Monitors CPU, memory and disk usage every minute"
+msgstr "Misst die CPU-, Speicher- und Festplattennutzung jede Minute"
+
+#: config/service-units.php
+msgid "Camera monitoring"
+msgstr "Kameraüberwachung"
+
+#: config/service-units.php
+msgid "Monitors camera status every minute"
+msgstr "Prüft den Status der Kameras jede Minute"
+
+#: config/service-units.php
+msgid "Motion service monitoring"
+msgstr "Überwachung des Motion-Dienstes"
+
+#: config/service-units.php
+msgid "Monitors motion service status every hour"
+msgstr "Prüft den Status des Motion-Dienstes jede Stunde"
+
+#: config/service-units.php
+msgid "Version check"
+msgstr "Versionsprüfung"
+
+#: config/service-units.php
+msgid "Checks for new version of the application"
+msgstr "Prüft, ob eine neue Version der Anwendung verfügbar ist"
+
+#: config/service-units.php
+msgid "Motion service autostart"
+msgstr "Automatischer Start des Motion-Dienstes"
+
+#: config/service-units.php
+msgid ""
+"Runs the autostart function to start and stop motion service automatically"
+msgstr "Startet und stoppt den Motion-Dienst automatisch"
+
+#: config/service-units.php
+msgid "Timelapse"
+msgstr "Zeitraffer"
+
+#: config/service-units.php
+msgid "Runs the timelapse function to capture images at defined intervals"
+msgstr "Nimmt in festgelegten Abständen Bilder auf"
+
+#: config/service-units.php
+msgid "Webcam pictures"
+msgstr "Webcam-Bilder"
+
+#: config/service-units.php
+msgid "Downloads the latest picture published by the Skaping webcams"
+msgstr "Lädt das neueste von den Skaping-Webcams veröffentlichte Bild herunter"
+
+#: config/service-units.php
+msgid "Websocket server"
+msgstr "Websocket-Server"
+
+#: config/service-units.php
+msgid ""
+"Runs the websocket server to handle real-time communications with browser "
+"clients"
+msgstr "Verwaltet die Echtzeitkommunikation mit den Browsern"
+
 #: controllers/Camera/Add.php
 msgid "You are not allowed to add a new camera"
 msgstr "Sie sind nicht berechtigt, eine neue Kamera hinzuzufügen"
@@ -37,7 +120,7 @@ msgstr "Kamera existiert nicht"
 msgid "Could not delete camera config file: %s"
 msgstr "Kamera-Konfigurationsdatei konnte nicht gelöscht werden: %s"
 
-#: controllers/Camera/Delete.php
+#: controllers/Camera/Delete.php controllers/Camera/RemoteImage.php
 #, php-format
 msgid "Could not delete camera data directory: %s"
 msgstr "Datenverzeichnis der Kamera konnte nicht gelöscht werden: %s"
@@ -99,6 +182,10 @@ msgstr "Überwachungsaktivierung ist ungültig"
 msgid "Monitoring recipient \"%s\" is not a valid email"
 msgstr "Überwachungsempfänger \"%s\" ist keine gültige E-Mail-Adresse"
 
+#: controllers/Camera/Param/MotionDetectionRetention.php
+msgid "Events medias retention is invalid"
+msgstr "Aufbewahrungsdauer der Ereignismedien ist ungültig"
+
 #: controllers/Camera/Param/Name.php
 msgid "Name is required"
 msgstr "Name ist erforderlich"
@@ -138,6 +225,44 @@ msgstr "Wert der Drehung ist ungültig"
 #: controllers/Camera/Param/Text.php
 msgid "Text contains invalid characters"
 msgstr "Der Text enthält ungültige Zeichen"
+
+#: controllers/Camera/Param/TimelapseInterval.php
+msgid "Timelapse interval is invalid"
+msgstr "Zeitraffer-Intervall ist ungültig"
+
+#: controllers/Camera/Param/TimelapsePeriod.php
+msgid "Timelapse capture period is invalid"
+msgstr "Aufnahmezeitraum des Zeitraffers ist ungültig"
+
+#: controllers/Camera/Param/TimelapsePeriod.php
+msgid "Timelapse start and end times are required"
+msgstr "Beginn und Ende des Zeitraffers sind erforderlich"
+
+#: controllers/Camera/Param/TimelapsePeriod.php
+msgid "Timelapse start and end times must be different"
+msgstr "Beginn und Ende des Zeitraffers müssen unterschiedlich sein"
+
+#: controllers/Camera/Param/TimelapseRetention.php
+msgid "Timelapse retention is invalid"
+msgstr "Aufbewahrungsdauer des Zeitraffers ist ungültig"
+
+#: controllers/Camera/RemoteImage.php
+msgid "No webcam picture found at this URL"
+msgstr "Unter dieser URL wurde kein Webcam-Bild gefunden"
+
+#: controllers/Camera/RemoteImage.php
+#, php-format
+msgid "Could not create directory: %s"
+msgstr "Verzeichnis konnte nicht erstellt werden: %s"
+
+#: controllers/Camera/RemoteImage.php
+#, php-format
+msgid "Could not save webcam picture: %s"
+msgstr "Webcam-Bild konnte nicht gespeichert werden: %s"
+
+#: controllers/Camera/RemoteImage.php
+msgid "The webcam picture is invalid"
+msgstr "Das Webcam-Bild ist ungültig"
 
 #: controllers/Camera/Stream.php
 msgid "Invalid stream status"
@@ -278,6 +403,19 @@ msgstr "Sie sind nicht berechtigt, auf dieses Panel zuzugreifen."
 #, php-format
 msgid "Error: could not retrieve camera #%s configuration: %s"
 msgstr "Fehler: Konfiguration der Kamera #%s konnte nicht abgerufen werden: %s"
+
+#: controllers/Layout/Panel/vars/general/logs.vars.inc.php
+msgid "Every minute"
+msgstr "Jede Minute"
+
+#: controllers/Layout/Panel/vars/general/logs.vars.inc.php
+msgid "Every hour"
+msgstr "Jede Stunde"
+
+#: controllers/Layout/Panel/vars/general/logs.vars.inc.php
+#, php-format
+msgid "Every day at %s"
+msgstr "Jeden Tag um %s"
 
 #: controllers/Layout/Panel/vars/general/user/permissions.vars.inc.php
 msgid "User Id not set."
@@ -1616,6 +1754,17 @@ msgstr ""
 "unterstützt."
 
 #: views/includes/camera/edit/form.inc.php
+#: views/includes/panels/camera/add.inc.php
+msgid ""
+"The page of a Skaping webcam is also supported (e.g. "
+"https://www.skaping.com/grenoble/bastille): its latest picture is displayed, "
+"as there is no video stream."
+msgstr ""
+"Die Seite einer Skaping-Webcam wird ebenfalls unterstützt (z. B. "
+"https://www.skaping.com/grenoble/bastille): Ihr neuestes Bild wird "
+"angezeigt, da es keinen Videostream gibt."
+
+#: views/includes/camera/edit/form.inc.php
 msgid "e.g. /dev/video0 or http(s)://... or rtsp://..."
 msgstr "z. B. /dev/video0 oder http(s)://... oder rtsp://..."
 
@@ -1771,7 +1920,6 @@ msgstr "Ziel-URL:"
 #: views/includes/camera/edit/form.inc.php
 #: views/includes/panels/camera/add.inc.php
 #: views/includes/panels/general/logs.inc.php
-#: views/includes/panels/general/settings.inc.php
 msgid "MOTION DETECTION"
 msgstr "BEWEGUNGSERKENNUNG"
 
@@ -1816,6 +1964,34 @@ msgid "Enable timelapse for this camera."
 msgstr "Zeitraffer für diese Kamera aktivieren."
 
 #: views/includes/camera/edit/form.inc.php
+msgid "CAPTURE PERIOD"
+msgstr "AUFNAHMEZEITRAUM"
+
+#: views/includes/camera/edit/form.inc.php
+msgid ""
+"Capture images all day, or only during a time slot (e.g. to avoid dark "
+"images at night)."
+msgstr ""
+"Bilder den ganzen Tag oder nur während eines Zeitfensters aufnehmen (z. B. "
+"um dunkle Bilder in der Nacht zu vermeiden)."
+
+#: views/includes/camera/edit/form.inc.php
+msgid "All day"
+msgstr "Ganzer Tag"
+
+#: views/includes/camera/edit/form.inc.php
+msgid "Time slot"
+msgstr "Zeitfenster"
+
+#: views/includes/camera/edit/form.inc.php
+msgid ""
+"If the end time is earlier than the start time, the capture continues until "
+"the next day."
+msgstr ""
+"Wenn das Ende vor dem Beginn liegt, läuft die Aufnahme bis zum nächsten Tag "
+"weiter."
+
+#: views/includes/camera/edit/form.inc.php
 msgid "ENABLE MONITORING"
 msgstr "ÜBERWACHUNG AKTIVIEREN"
 
@@ -1832,6 +2008,10 @@ msgstr "EMPFÄNGER"
 msgid "Email addresses to receive the alert notifications (comma separated)."
 msgstr ""
 "E-Mail-Adressen, die die Benachrichtigungen erhalten sollen (kommagetrennt)."
+
+#: views/includes/camera/edit/form.inc.php
+msgid "No email will be sent as long as there is no recipient."
+msgstr "Solange kein Empfänger angegeben ist, wird keine E-Mail gesendet."
 
 #: views/includes/camera/edit/form.inc.php
 #: views/includes/camera/edit/motion-config-form.inc.php
@@ -1905,16 +2085,9 @@ msgid "Pause timelapse"
 msgstr "Zeitraffer pausieren"
 
 #: views/includes/camera/timelapse.inc.php
-msgid "slow"
-msgstr "langsam"
-
-#: views/includes/camera/timelapse.inc.php
-msgid "medium"
-msgstr "mittel"
-
-#: views/includes/camera/timelapse.inc.php
-msgid "fast"
-msgstr "schnell"
+#, php-format
+msgid "%d images/s"
+msgstr "%d Bilder/s"
 
 #: views/includes/containers/buttons/bottom.inc.php
 msgid "Cameras and stream"
@@ -1951,6 +2124,18 @@ msgid "Change grid layout to %d items per row"
 msgstr "Rasterlayout auf %d Elemente pro Zeile ändern"
 
 #: views/includes/containers/cameras/list.inc.php
+msgid "No camera available"
+msgstr "Keine Kamera verfügbar"
+
+#: views/includes/containers/cameras/list.inc.php
+msgid ""
+"Your account does not have access to any camera. Please contact an "
+"administrator."
+msgstr ""
+"Ihr Konto hat auf keine Kamera Zugriff. Bitte wenden Sie sich an einen "
+"Administrator."
+
+#: views/includes/containers/cameras/list.inc.php
 msgid "Stream disabled"
 msgstr "Stream deaktiviert"
 
@@ -1963,16 +2148,12 @@ msgid "Stream error"
 msgstr "Stream-Fehler"
 
 #: views/includes/containers/cameras/list.inc.php
-msgid "Motion detection is disabled"
-msgstr "Bewegungserkennung ist deaktiviert"
-
-#: views/includes/containers/cameras/list.inc.php
-msgid "Motion detection is enabled"
-msgstr "Bewegungserkennung ist aktiviert"
-
-#: views/includes/containers/cameras/list.inc.php
 msgid "Camera timelapse"
 msgstr "Kamera-Zeitraffer"
+
+#: views/includes/containers/cameras/list.inc.php
+msgid "Drag to resize"
+msgstr "Zum Ändern der Größe ziehen"
 
 #: views/includes/containers/cameras/list.inc.php
 msgid "Move camera"
@@ -1990,6 +2171,7 @@ msgstr "Stream deaktivieren"
 msgid "Enable stream"
 msgstr "Stream aktivieren"
 
+#: views/includes/camera/timelapse.inc.php
 #: views/includes/containers/cameras/list.inc.php
 msgid "Fullscreen"
 msgstr "Vollbild"
@@ -2039,11 +2221,12 @@ msgid "Move down"
 msgstr "Nach unten"
 
 #: views/includes/containers/cameras/list.inc.php
-msgid ""
-"For lower latency in movement control, please use WebRTC stream technology"
-msgstr ""
-"Für eine geringere Latenz bei der Bewegungssteuerung verwenden Sie bitte die "
-"Stream-Technologie WebRTC"
+msgid "Motion detection is enabled"
+msgstr "Bewegungserkennung ist aktiviert"
+
+#: views/includes/containers/cameras/list.inc.php
+msgid "Detection"
+msgstr "Erkennung"
 
 #: views/includes/containers/cameras/list.inc.php
 msgid "Unknown"
@@ -2052,6 +2235,10 @@ msgstr "Unbekannt"
 #: views/includes/containers/cameras/list.inc.php
 msgid "Local device"
 msgstr "Lokales Gerät"
+
+#: views/includes/containers/cameras/list.inc.php
+msgid "Date the picture was taken"
+msgstr "Aufnahmedatum des Bildes"
 
 #: views/includes/containers/cameras/list.inc.php
 #, php-format
@@ -2145,6 +2332,10 @@ msgstr "Passwort"
 msgid "Login"
 msgstr "Anmelden"
 
+#: views/includes/containers/login.inc.php
+msgid "Remember me"
+msgstr "Angemeldet bleiben"
+
 #: views/includes/containers/motion/buttons/main.inc.php
 msgid "Stop motion detection"
 msgstr "Bewegungserkennung stoppen"
@@ -2198,6 +2389,14 @@ msgid "SELECT DATE"
 msgstr "DATUM AUSWÄHLEN"
 
 #: views/includes/containers/motion/events/filter.inc.php
+msgid "Previous day"
+msgstr "Vorheriger Tag"
+
+#: views/includes/containers/motion/events/filter.inc.php
+msgid "Next day"
+msgstr "Nächster Tag"
+
+#: views/includes/containers/motion/events/filter.inc.php
 msgid "FILTER BY CAMERA"
 msgstr "NACH KAMERA FILTERN"
 
@@ -2209,10 +2408,6 @@ msgstr "Kamera(s) auswählen..."
 msgid "Mark all events as seen"
 msgstr "Alle Ereignisse als gesehen markieren"
 
-#: views/includes/containers/motion/events/list.inc.php
-msgid "Close full screen"
-msgstr "Vollbild schließen"
-
 #: views/includes/containers/motion/stats/list.inc.php
 msgid "SELECT PERIOD"
 msgstr "ZEITRAUM AUSWÄHLEN"
@@ -2220,6 +2415,12 @@ msgstr "ZEITRAUM AUSWÄHLEN"
 #: views/includes/containers/motion/stats/list.inc.php
 msgid "Last 24 Hours"
 msgstr "Letzte 24 Stunden"
+
+#: views/includes/containers/motion/stats/list.inc.php
+#, php-format
+msgid "CPU, memory and disk usage are only kept for %d days."
+msgstr ""
+"Die CPU-, Speicher- und Festplattennutzung wird nur %d Tage aufbewahrt."
 
 #: views/includes/containers/motionui/service/status.inc.php
 msgid "Main service is not running. Please restart the docker container."
@@ -2308,6 +2509,10 @@ msgid "This service unit is currently running"
 msgstr "Diese Dienst-Unit läuft derzeit"
 
 #: views/includes/panels/general/logs.inc.php
+msgid "This service unit is executed periodically"
+msgstr "Diese Dienst-Unit wird regelmäßig ausgeführt"
+
+#: views/includes/panels/general/logs.inc.php
 msgid "Not running"
 msgstr "Läuft nicht"
 
@@ -2387,74 +2592,70 @@ msgstr "Seite Bewegungsereignisse"
 msgid "Motion stats page"
 msgstr "Seite Motion-Statistiken"
 
-#: views/includes/panels/general/settings.inc.php
+#: views/includes/camera/edit/form.inc.php
 msgid "EVENTS MEDIAS RETENTION"
 msgstr "AUFBEWAHRUNG DER EREIGNISMEDIEN"
 
-#: views/includes/panels/general/settings.inc.php
+#: views/includes/camera/edit/form.inc.php
 msgid ""
 "Number of days to keep event pictures & videos before automatic deletion."
 msgstr ""
 "Anzahl der Tage, die Ereignisbilder & -videos vor der automatischen Löschung "
 "aufbewahrt werden."
 
-#: views/includes/panels/general/settings.inc.php
-msgid "TIMELAPSE"
-msgstr "ZEITRAFFER"
-
-#: views/includes/panels/general/settings.inc.php
+#: views/includes/camera/edit/form.inc.php
 msgid "INTERVAL"
 msgstr "INTERVALL"
 
-#: views/includes/panels/general/settings.inc.php
+#: views/includes/camera/edit/form.inc.php
 msgid "Interval between each image capture."
 msgstr "Intervall zwischen zwei Bildaufnahmen."
 
-#: views/includes/panels/general/settings.inc.php
+#: controllers/Camera/Timelapse.php
 msgid "5 seconds"
 msgstr "5 Sekunden"
 
-#: views/includes/panels/general/settings.inc.php
+#: controllers/Camera/Timelapse.php
 msgid "10 seconds"
 msgstr "10 Sekunden"
 
-#: views/includes/panels/general/settings.inc.php
+#: controllers/Camera/Timelapse.php
 msgid "15 seconds"
 msgstr "15 Sekunden"
 
-#: views/includes/panels/general/settings.inc.php
+#: controllers/Camera/Timelapse.php
 msgid "30 seconds"
 msgstr "30 Sekunden"
 
-#: views/includes/panels/general/settings.inc.php
+#: controllers/Camera/Timelapse.php
 msgid "1 minute"
 msgstr "1 Minute"
 
-#: views/includes/panels/general/settings.inc.php
+#: controllers/Camera/Timelapse.php
 msgid "5 minutes"
 msgstr "5 Minuten"
 
-#: views/includes/panels/general/settings.inc.php
+#: controllers/Camera/Timelapse.php
 msgid "10 minutes"
 msgstr "10 Minuten"
 
-#: views/includes/panels/general/settings.inc.php
+#: controllers/Camera/Timelapse.php
 msgid "15 minutes"
 msgstr "15 Minuten"
 
-#: views/includes/panels/general/settings.inc.php
+#: controllers/Camera/Timelapse.php
 msgid "30 minutes"
 msgstr "30 Minuten"
 
-#: views/includes/panels/general/settings.inc.php
+#: controllers/Camera/Timelapse.php
 msgid "1 hour"
 msgstr "1 Stunde"
 
-#: views/includes/panels/general/settings.inc.php
+#: views/includes/camera/edit/form.inc.php
 msgid "IMAGES RETENTION"
 msgstr "AUFBEWAHRUNG DER BILDER"
 
-#: views/includes/panels/general/settings.inc.php
+#: views/includes/camera/edit/form.inc.php
 msgid "Number of days to keep timelapse images before automatic deletion."
 msgstr ""
 "Anzahl der Tage, die Zeitraffer-Bilder vor der automatischen Löschung "
@@ -2523,6 +2724,14 @@ msgstr "ABMELDEN"
 #: views/includes/panels/general/user/userspace.inc.php
 msgid "Logout"
 msgstr "Abmelden"
+
+#: views/includes/panels/general/user/userspace.inc.php
+msgid "Log out of all devices"
+msgstr "Von allen Geräten abmelden"
+
+#: views/includes/panels/general/user/userspace.inc.php
+msgid "Log out of all the devices remembered at login, including this one"
+msgstr "Von allen bei der Anmeldung gemerkten Geräten abmelden, einschließlich dieses Geräts"
 
 #: views/includes/panels/general/user/userspace.inc.php
 msgid "USERS"
@@ -2609,6 +2818,7 @@ msgstr ""
 "Geben Sie <b>Beginn:</b> <code>00:00</code> und <b>Ende:</b> <code>00:00</"
 "code> an, wenn Sie Alarme <b>rund um die Uhr</b> erhalten möchten."
 
+#: views/includes/camera/edit/form.inc.php
 #: views/includes/panels/motion/alert.inc.php
 msgid "Actual timezone:"
 msgstr "Aktuelle Zeitzone:"
@@ -2618,12 +2828,14 @@ msgstr "Aktuelle Zeitzone:"
 msgid "MONDAY"
 msgstr "MONTAG"
 
+#: views/includes/camera/edit/form.inc.php
 #: views/includes/panels/motion/alert.inc.php
 #: views/includes/panels/motion/autostart.inc.php
 msgctxt "time period"
 msgid "Start"
 msgstr "Beginn"
 
+#: views/includes/camera/edit/form.inc.php
 #: views/includes/panels/motion/alert.inc.php
 #: views/includes/panels/motion/autostart.inc.php
 msgctxt "time period"
@@ -2703,6 +2915,17 @@ msgstr ""
 #: views/includes/panels/motion/autostart.inc.php
 msgid "KNOWN DEVICES"
 msgstr "BEKANNTE GERÄTE"
+
+#: views/includes/panels/motion/autostart.inc.php
+msgid "No known device yet"
+msgstr "Noch kein bekanntes Gerät"
+
+#: views/includes/panels/motion/autostart.inc.php
+msgid ""
+"Autostart on device presence will have no effect until a device is added."
+msgstr ""
+"Der Autostart bei Geräteanwesenheit hat keine Wirkung, solange kein Gerät "
+"hinzugefügt wurde."
 
 #: views/includes/panels/motion/autostart.inc.php
 #, php-format
@@ -2808,6 +3031,11 @@ msgstr "Keine Ereignisse für dieses Datum gefunden."
 
 #: views/includes/tables/motion/events.inc.php
 #, php-format
+msgid "Show previous events (%s)"
+msgstr "Vorherige Ereignisse anzeigen (%s)"
+
+#: views/includes/tables/motion/events.inc.php
+#, php-format
 msgid "%d event"
 msgid_plural "%d events"
 msgstr[0] "%d Ereignis"
@@ -2841,16 +3069,24 @@ msgid "New"
 msgstr "Neu"
 
 #: views/includes/tables/motion/events.inc.php
+msgid "Event start and end time"
+msgstr "Beginn und Ende des Ereignisses"
+
+#: views/includes/tables/motion/events.inc.php
+msgid "in progress"
+msgstr "läuft"
+
+#: views/includes/tables/motion/events.inc.php
 msgid "Select all media files"
 msgstr "Alle Mediendateien auswählen"
 
 #: views/includes/tables/motion/events.inc.php
-msgid "File deleted"
-msgstr "Datei gelöscht"
-
-#: views/includes/tables/motion/events.inc.php
 msgid "File is unreadable"
 msgstr "Datei ist nicht lesbar"
+
+#: views/includes/tables/motion/events.inc.php
+msgid "Play video"
+msgstr "Video abspielen"
 
 #: views/includes/tables/motion/events.inc.php
 msgid "Visualize picture"
@@ -2865,30 +3101,30 @@ msgid "File cannot be selected: not writeable"
 msgstr "Datei kann nicht ausgewählt werden: nicht beschreibbar"
 
 #: views/includes/tables/motion/events.inc.php
-msgid "Picture file size"
-msgstr "Dateigröße des Bildes"
-
-#: views/includes/tables/motion/events.inc.php
-msgid "Picture resolution"
-msgstr "Bildauflösung"
-
-#: views/includes/tables/motion/events.inc.php
 #, php-format
 msgid "%s changed pixels"
 msgstr "%s geänderte Pixel"
 
 #: views/includes/tables/motion/events.inc.php
-msgid "Your browser does not support the video."
-msgstr "Ihr Browser unterstützt das Video nicht."
-
-#: views/includes/tables/motion/events.inc.php
-msgid "Video file size"
-msgstr "Dateigröße des Videos"
-
-#: views/includes/tables/motion/events.inc.php
-msgid "Video resolution"
-msgstr "Videoauflösung"
-
-#: views/includes/tables/motion/events.inc.php
 msgid "Processing event"
 msgstr "Ereignis wird verarbeitet"
+
+#: views/includes/tables/motion/events.inc.php
+#, php-format
+msgid "Show all files (%d)"
+msgstr "Alle Dateien anzeigen (%d)"
+
+#: views/includes/tables/motion/events.inc.php
+msgid "Show less"
+msgstr "Weniger anzeigen"
+
+#: views/includes/tables/motion/events.inc.php
+msgid "No media file"
+msgstr "Keine Mediendatei"
+
+#: views/includes/tables/motion/events.inc.php
+#, php-format
+msgid "%d deleted file"
+msgid_plural "%d deleted files"
+msgstr[0] "%d gelöschte Datei"
+msgstr[1] "%d gelöschte Dateien"

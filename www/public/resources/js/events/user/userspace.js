@@ -61,6 +61,39 @@ $(document).on('submit','#new-password-form',function () {
 });
 
 /**
+ *  Event: log out of all devices (revoke all the persistent login tokens of the user, then log out)
+ */
+$(document).on('click','#logout-all-devices-btn',function () {
+    myconfirmbox.print(
+        {
+            'title': __('Log out of all devices'),
+            'message': __('Log out of all the devices remembered at login, including this one?'),
+            'buttons': [
+            {
+                'text': __('Log out'),
+                'color': 'red',
+                'callback': function () {
+                    ajaxRequest(
+                        // Controller:
+                        'userspace',
+                        // Action:
+                        'logout-all-devices',
+                        // Data:
+                        {},
+                        // Print success alert:
+                        false,
+                        // Print error alert:
+                        true
+                    ).then(function () {
+                        window.location.href = '/logout?user';
+                    });
+                }
+            }]
+        }
+    );
+});
+
+/**
  *  Event: create a new user
  */
 $(document).on('submit','#new-user-form',function () {

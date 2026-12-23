@@ -7,6 +7,6 @@
 <?php
 $content = ob_get_clean();
 $slidePanelName = 'camera/edit';
-$slidePanelTitle = strtoupper($cameraRawParams['name']);
+$slidePanelTitle = '<span class="uppercase">' . $cameraRawParams['name'] . '</span>';
 
 include(ROOT . '/views/includes/slide-panel.inc.php');

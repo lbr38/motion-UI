@@ -50,14 +50,12 @@ class Event extends \Models\Model
     {
         $data = [];
 
-        $query = "SELECT * FROM motion_events WHERE Date_start = :date";
-
-        // If there are cameras filter, add them to the query
-        if (!empty($cameras)) {
-            $query .= " AND Camera_id IN (" . implode(',', array_map('intval', $cameras)) . ")";
+        // No camera, no event
+        if (empty($cameras)) {
+            return $data;
         }
 
-        $query .= " ORDER BY Time_start DESC";
+        $query = "SELECT * FROM motion_events WHERE Date_start = :date AND Camera_id IN (" . implode(',', array_map('intval', $cameras)) . ") ORDER BY Time_start DESC";
 
         // If offset is specified
         if ($withOffset) {
@@ -74,6 +72,43 @@ class Event extends \Models\Model
         }
 
         return $data;
+    }
+
+    /**
+     *  Get the Ids of the cameras having events on the specified date, including the cameras that have been deleted since
+     */
+    public function getCamerasIdsByDate(string $date): array
+    {
+        $id = [];
+
+        $stmt = $this->db->prepare("SELECT DISTINCT Camera_id FROM motion_events WHERE Date_start = :date");
+        $stmt->bindValue(':date', $date);
+        $result = $stmt->execute();
+
+        while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
+            $id[] = $row['Camera_id'];
+        }
+
+        return $id;
+    }
+
+    /**
+     *  Get the last date having events before the specified date, for the specified cameras or for all cameras (null)
+     *  Return an empty string if there is none
+     */
+    public function getPreviousDate(string $date, array|null $cameras = null): string
+    {
+        $query = "SELECT MAX(Date_start) AS Date FROM motion_events WHERE Date_start < :date";
+
+        if ($cameras !== null) {
+            $query .= " AND Camera_id IN (" . implode(',', array_map('intval', $cameras)) . ")";
+        }
+
+        $stmt = $this->db->prepare($query);
+        $stmt->bindValue(':date', $date);
+        $result = $stmt->execute();
+
+        return $result->fetchArray(SQLITE3_ASSOC)['Date'] ?? '';
     }
 
     /**
@@ -291,6 +326,27 @@ class Event extends \Models\Model
     }
 
     /**
+     *  End the events that are still in progress, of the specified camera or of all cameras
+     *  Their end date is unknown, so it remains empty
+     */
+    public function endInterrupted(int|null $cameraId = null): void
+    {
+        $query = "UPDATE motion_events SET Status = 'done' WHERE Status = 'processing'";
+
+        if ($cameraId !== null) {
+            $query .= " AND Camera_id = :cameraId";
+        }
+
+        $stmt = $this->db->prepare($query);
+
+        if ($cameraId !== null) {
+            $stmt->bindValue(':cameraId', $cameraId);
+        }
+
+        $stmt->execute();
+    }
+
+    /**
      *  Acquit all events
      */
     public function acquitAll(array $cameras = [])
@@ -343,14 +399,15 @@ class Event extends \Models\Model
     /**
      *  Attach a file to an event
      */
-    public function attachFile(string $motionEventId, string $file, string $fileSize, int $width, int $height, int $fps, int $changed_pixels)
+    public function attachFile(string $motionEventId, string $file, string $fileSize, int $width, int $height, int $fps, int|null $duration, int $changed_pixels)
     {
-        $stmt = $this->db->prepare("INSERT INTO motion_events_files (File, Size, Width, Height, Fps, Changed_pixels, Motion_id_event) VALUES (:file, :fileSize, :width, :height, :fps, :changed_pixels, :id)");
+        $stmt = $this->db->prepare("INSERT INTO motion_events_files (File, Size, Width, Height, Fps, Duration, Changed_pixels, Motion_id_event) VALUES (:file, :fileSize, :width, :height, :fps, :duration, :changed_pixels, :id)");
         $stmt->bindValue(':file', $file);
         $stmt->bindValue(':fileSize', $fileSize);
         $stmt->bindValue(':width', $width);
         $stmt->bindValue(':height', $height);
         $stmt->bindValue(':fps', $fps);
+        $stmt->bindValue(':duration', $duration);
         $stmt->bindValue(':changed_pixels', $changed_pixels);
         $stmt->bindValue(':id', $motionEventId);
         $stmt->execute();

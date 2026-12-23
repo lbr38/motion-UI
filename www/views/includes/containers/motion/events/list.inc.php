@@ -14,14 +14,3 @@
         </div>
     </div>
 </section>
-
-<div class="event-print-file-container">
-    <!-- Event image or video -->
-    <div class="event-print-file">
-    </div>
-
-    <!-- Close button -->
-    <div class="event-print-file-close-btn margin-bottom-30 hide" style="display: block;">
-        <img src="/assets/icons/close.svg" class="close-fullscreen-btn pointer lowopacity" title="<?= __('Close full screen') ?>">
-    </div>
-</div>

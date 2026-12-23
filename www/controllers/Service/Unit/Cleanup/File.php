@@ -3,7 +3,10 @@
 namespace Controllers\Service\Unit\Cleanup;
 
 use Exception;
+use JsonException;
+use \Controllers\Camera\Timelapse;
 use \Controllers\Filesystem\Directory;
+use \Controllers\Motion\Event;
 
 class File extends \Controllers\Service\Service
 {
@@ -102,13 +105,12 @@ class File extends \Controllers\Service\Service
         }
 
         /**
-         *  Clean timelapse images older than 30 days
+         *  Clean timelapse images older than the retention of their camera
          */
         if (is_dir(CAMERAS_TIMELAPSE_DIR)) {
             parent::log('Cleaning timelapse images...');
 
-            // Calculate the date before which timelapse images should be deleted
-            $date = date('Y-m-d', strtotime('-' . TIMELAPSE_RETENTION . ' days'));
+            $retentions = $this->getRetentions('timelapse', Timelapse::DEFAULT_RETENTION);
 
             // Get all timelapse directories
             $dirs = glob(CAMERAS_TIMELAPSE_DIR . '/*/*', GLOB_ONLYDIR);
@@ -122,8 +124,11 @@ class File extends \Controllers\Service\Service
                         continue;
                     }
 
-                    // Skip directory if it is not older than specified date
-                    if ($directoryDate >= $date) {
+                    // Images of a deleted camera, if any: use the default retention
+                    $retention = $retentions[basename(dirname($dir))] ?? Timelapse::DEFAULT_RETENTION;
+
+                    // Skip directory if it is not older than the retention
+                    if ($retention === false or $directoryDate >= date('Y-m-d', strtotime('-' . $retention . ' days'))) {
                         continue;
                     }
 
@@ -138,10 +143,15 @@ class File extends \Controllers\Service\Service
         }
 
         /**
-         *  Clean motion event files
+         *  Clean motion event files older than the retention of their camera
          */
         if (is_dir(CAPTURES_DIR)) {
             parent::log('Cleaning motion event files...');
+
+            $retentions = $this->getRetentions('motion-detection', Event::DEFAULT_RETENTION);
+
+            // The files of a deleted camera are kept on the disk: use the longest retention of the other cameras
+            $longestRetention = max(array_filter($retentions) ?: [Event::DEFAULT_RETENTION]);
 
             // Get all event files
             $files = glob(CAPTURES_DIR . '/*/*/*/*');
@@ -161,7 +171,10 @@ class File extends \Controllers\Service\Service
             // Delete event files older than retention period
             if (!empty($files)) {
                 foreach ($files as $file) {
-                    if (filemtime($file) < strtotime('-' . MOTION_EVENTS_RETENTION . ' days')) {
+                    // Camera directory name is the first one of the path (e.g. camera-1/2026-01-01/movies/video.mkv)
+                    $retention = $retentions[explode('/', substr($file, strlen(CAPTURES_DIR . '/')))[0]] ?? $longestRetention;
+
+                    if ($retention !== false and filemtime($file) < strtotime('-' . $retention . ' days')) {
                         if (!unlink($file)) {
                             throw new Exception('Could not delete file ' . $file);
                         }
@@ -201,5 +214,32 @@ class File extends \Controllers\Service\Service
         parent::log('Files cleaning finished');
 
         unset($dirs, $dir, $files, $file);
+    }
+
+    /**
+     *  Return the number of days to keep the files of each camera, by directory name (e.g. camera-1)
+     *  $type is the section of the camera configuration: 'timelapse' or 'motion-detection'
+     *  The value is false if the retention cannot be read
+     */
+    private function getRetentions(string $type, int $default): array
+    {
+        $retentions = [];
+        $cameraController = new \Controllers\Camera\Camera();
+
+        foreach ($cameraController->get() as $camera) {
+            try {
+                $configuration = json_decode($camera['Configuration'], true, 512, JSON_THROW_ON_ERROR);
+            } catch (JsonException $e) {
+                // Keep the files rather than using a wrong retention
+                parent::logError('Could not decode camera #' . $camera['Id'] . ' configuration from JSON, its ' . $type . ' files are not cleaned');
+                $retentions['camera-' . $camera['Id']] = false;
+                continue;
+            }
+
+            // Use the default retention if the camera has none
+            $retentions['camera-' . $camera['Id']] = (int) ($configuration[$type]['retention'] ?? '') ?: $default;
+        }
+
+        return $retentions;
     }
 }

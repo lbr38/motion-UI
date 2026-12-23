@@ -36,9 +36,13 @@
 </form>
 
 <h5 class="margin-bottom-5"><?= __('LOGOUT') ?></h5>
-<a href="/logout?user">
-    <button type="button" class="btn-small-red" title="<?= __('Logout') ?>"><?= __('Logout') ?></button>
-</a>
+<div class="flex flex-wrap align-item-center column-gap-10 row-gap-10">
+    <a href="/logout?user">
+        <button type="button" class="btn-fit-red" title="<?= __('Logout') ?>"><?= __('Logout') ?></button>
+    </a>
+
+    <button type="button" id="logout-all-devices-btn" class="btn-fit-tr" title="<?= __('Log out of all the devices remembered at login, including this one') ?>"><?= __('Log out of all devices') ?></button>
+</div>
 
 <?php
 if (IS_ADMIN) : ?>

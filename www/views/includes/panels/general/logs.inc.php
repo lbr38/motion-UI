@@ -7,17 +7,20 @@
         <h6><?= __('GO2RTC LOGS') ?></h6>
         <p class="note"><?= __('View go2rtc streaming server logs.') ?></p>
 
-        <div class="flex align-item-center column-gap-10">
+        <?php
+        $logFiles = glob(LOGS_DIR . '/go2rtc/*.log');
+
+        if (empty($logFiles)) : ?>
+            <div class="empty-state">
+                <p class="empty-state-title"><?= __('No logs for now.') ?></p>
+            </div>
             <?php
-            $logFiles = glob(LOGS_DIR . '/go2rtc/*.log');
+        endif;
 
-            if (empty($logFiles)) {
-                echo '<p class="note">' . __('No logs for now.') . '</p>';
-            }
+        if (!empty($logFiles)) :
+            rsort($logFiles); ?>
 
-            if (!empty($logFiles)) :
-                rsort($logFiles); ?>
-
+            <div class="flex align-item-center column-gap-10">
                 <select id="go2rtc-log-select">
                     <?php
                     foreach ($logFiles as $logFile) {
@@ -32,9 +35,9 @@
                 <div>
                     <button id="go2rtc-log-btn" type="button" class="btn-xsmall-green"><?= __('View') ?></button>
                 </div>
-                <?php
-            endif ?>
-        </div>
+            </div>
+            <?php
+        endif ?>
     </div>
 
     <div>
@@ -47,17 +50,20 @@
         <h6><?= __('SERVICE LOGS') ?></h6>
         <p class="note"><?= __('View motion detection service logs.') ?></p>
 
-        <div class="flex align-item-center column-gap-10">
+        <?php
+        $logFiles = glob(LOGS_DIR . '/motion/*.log');
+
+        if (empty($logFiles)) : ?>
+            <div class="empty-state">
+                <p class="empty-state-title"><?= __('No logs for now.') ?></p>
+            </div>
             <?php
-            $logFiles = glob(LOGS_DIR . '/motion/*.log');
+        endif;
 
-            if (empty($logFiles)) {
-                echo '<p class="note">' . __('No logs for now.') . '</p>';
-            }
+        if (!empty($logFiles)) :
+            rsort($logFiles); ?>
 
-            if (!empty($logFiles)) :
-                rsort($logFiles); ?>
-
+            <div class="flex align-item-center column-gap-10">
                 <select id="motion-log-select">
                     <?php
                     foreach ($logFiles as $logFile) {
@@ -72,9 +78,9 @@
                 <div>
                     <button id="motion-log-btn" type="button" class="btn-xsmall-green"><?= __('View') ?></button>
                 </div>
-                <?php
-            endif ?>
-        </div>
+            </div>
+            <?php
+        endif ?>
     </div>
 
     <div>
@@ -89,15 +95,17 @@
             foreach ($units as $name => $properties) : ?>
                 <div>
                     <div class="flex align-item-center column-gap-5">
-                        <h6 class="margin-top-0"><?= strtoupper($properties['title']) ?></h6>
+                        <h6 class="margin-top-0 uppercase"><?= $properties['title'] ?></h6>
                         <img src="/assets/icons/info.svg" class="icon-lowopacity icon-small icon-np unit-tooltip" unit="<?= $name ?>" description="<?= $properties['description'] ?>" />
                     </div>
 
                     <div class="flex align-item-center column-gap-5">
                         <?php
-                        if (\Controllers\Service\Service::isRunning($name)) {
+                        if ($properties['running']) {
                             echo '<img src="/assets/icons/check.svg" class="icon-np" />';
                             echo '<p title="' . __('This service unit is currently running') . '">' . __('Running') . '</p>';
+                        } elseif ($properties['schedule'] !== null) {
+                            echo '<p class="note" title="' . __('This service unit is executed periodically') . '">' . $properties['schedule'] . '</p>';
                         } else {
                             echo '<p class="note" title="' . __('This service unit is currently not running') . '">' . __('Not running') . '</p>';
                         } ?>

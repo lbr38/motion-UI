@@ -73,6 +73,12 @@ class Service
      */
     public function start(): void
     {
+        // End the events interrupted by the last stop, before motion starts new ones
+        if (!$this->isRunning()) {
+            $motionEventController = new \Controllers\Motion\Event();
+            $motionEventController->endInterrupted();
+        }
+
         $myprocess = new \Controllers\Process('/usr/sbin/service motion start');
         $myprocess->execute();
         $output = trim($myprocess->getOutput());

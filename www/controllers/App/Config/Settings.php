@@ -41,30 +41,6 @@ class Settings
             }
         }
 
-        if (!defined('TIMELAPSE_INTERVAL')) {
-            if (!empty($settings['Timelapse_interval'])) {
-                define('TIMELAPSE_INTERVAL', $settings['Timelapse_interval']);
-            } else {
-                define('TIMELAPSE_INTERVAL', '300');
-            }
-        }
-
-        if (!defined('TIMELAPSE_RETENTION')) {
-            if (!empty($settings['Timelapse_retention'])) {
-                define('TIMELAPSE_RETENTION', $settings['Timelapse_retention']);
-            } else {
-                define('TIMELAPSE_RETENTION', '30');
-            }
-        }
-
-        if (!defined('MOTION_EVENTS_RETENTION')) {
-            if (!empty($settings['Motion_events_retention']) and is_numeric($settings['Motion_events_retention'])) {
-                define('MOTION_EVENTS_RETENTION', $settings['Motion_events_retention']);
-            } else {
-                define('MOTION_EVENTS_RETENTION', '30');
-            }
-        }
-
         /**
          *  Alerts settings
          */

@@ -1,19 +1,21 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample data extraction rules file; uncomment and customize as necessary.
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+   Backup and device transfer rules for Android 12 and higher (Android 11 uses backup_rules.xml)
    See https://developer.android.com/about/versions/12/backup-restore#xml-changes
-   for details.
+   The servers list is backed up and transferred. The login data stays on the device:
+   - credentials.xml: encrypted with a key of the Android Keystore, which is never backed up (they could not be decrypted after a restore)
+   - motionUI_shared_preferences.xml: data of the app version 1.0.x, encrypted the same way
+   - app_webview: WebView data, including the session cookies and the persistent login tokens ("Remember me")
 -->
 <data-extraction-rules>
     <cloud-backup>
-        <!-- TODO: Use <include> and <exclude> to control what is backed up.
-        <include .../>
-        <exclude .../>
-        -->
+        <exclude domain="sharedpref" path="credentials.xml" />
+        <exclude domain="sharedpref" path="motionUI_shared_preferences.xml" />
+        <exclude domain="root" path="app_webview/" />
     </cloud-backup>
-    <!--
     <device-transfer>
-        <include .../>
-        <exclude .../>
+        <exclude domain="sharedpref" path="credentials.xml" />
+        <exclude domain="sharedpref" path="motionUI_shared_preferences.xml" />
+        <exclude domain="root" path="app_webview/" />
     </device-transfer>
-    -->
 </data-extraction-rules>

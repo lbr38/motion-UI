@@ -35,9 +35,6 @@ class Settings
          */
         $homePage = 'live'; // Default home page is '/live'
         $streamDefaultTechnology = 'mse';
-        $timelapseInterval = '300';
-        $timelapseRetention = '30';
-        $motionEventsRetention = '30';
 
         /**
          *  Convert JSON to array
@@ -61,17 +58,8 @@ class Settings
         if (!empty($settings['stream-default-technology']) and in_array($settings['stream-default-technology'], ['mse', 'webrtc'])) {
             $streamDefaultTechnology = $settings['stream-default-technology'];
         }
-        if (!empty($settings['timelapse-interval']) and is_numeric($settings['timelapse-interval']) and $settings['timelapse-interval'] > 0) {
-            $timelapseInterval = $settings['timelapse-interval'];
-        }
-        if (!empty($settings['timelapse-retention']) and is_numeric($settings['timelapse-retention']) and $settings['timelapse-retention'] > 0) {
-            $timelapseRetention = $settings['timelapse-retention'];
-        }
-        if (!empty($settings['motion-events-retention']) and is_numeric($settings['motion-events-retention']) and $settings['motion-events-retention'] > 0) {
-            $motionEventsRetention = $settings['motion-events-retention'];
-        }
 
-        $this->model->edit($streamDefaultTechnology, $timelapseInterval, $timelapseRetention, $motionEventsRetention);
+        $this->model->edit($streamDefaultTechnology);
     }
 
     /**

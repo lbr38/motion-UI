@@ -3,10 +3,8 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" /> <!-- Write to storage permissions -->
-    <!-- Permission to read files in external storage (Android 10 to 12) -->
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
-    <!-- Specific permissions for Android 13 (API 33+) depending on the type of media -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Permissions to read the media files, depending on their type (Android 13 and higher) -->
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
@@ -33,9 +31,10 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Not exported: only the app can open it, with the Id of a saved server -->
         <activity
             android:name="app.motionui.android.MainActivity"
-            android:exported="true"
+            android:exported="false"
             android:configChanges="orientation|screenSize|keyboardHidden">
         </activity>
     </application>

@@ -29,6 +29,35 @@ class Stream
             throw new Exception(__('Invalid stream status'));
         }
 
+        $this->saveParam($id, 'stream', 'enable', $enable);
+    }
+
+    /**
+     *  Set the number of columns the camera takes up in the grid
+     */
+    public function resize(int $id, string $columns): void
+    {
+        if (!IS_ADMIN) {
+            throw new Exception(__('You are not allowed to execute this action.'));
+        }
+
+        if (!$this->cameraController->existId($id)) {
+            throw new Exception(__('Camera does not exist'));
+        }
+
+        // The grid has 4 columns at most
+        if (!in_array($columns, ['1', '2', '3', '4'], true)) {
+            throw new Exception(__('Invalid parameter'));
+        }
+
+        $this->saveParam($id, 'grid', 'columns', (int) $columns);
+    }
+
+    /**
+     *  Save a single parameter of the camera configuration
+     */
+    private function saveParam(int $id, string $section, string $name, string|int $value): void
+    {
         /**
          *  Get camera configuration
          */
@@ -44,9 +73,9 @@ class Stream
         }
 
         /**
-         *  Set the stream status
+         *  Set the parameter
          */
-        $configuration['stream']['enable'] = $enable;
+        $configuration[$section][$name] = $value;
 
         /**
          *  Encode the configuration
@@ -232,6 +261,18 @@ class Stream
      */
     public function isActive(string $url): bool|string
     {
+        // A remote image is active if its latest picture is available
+        if (RemoteImage::isRemoteImage($url)) {
+            try {
+                $remoteImageController = new \Controllers\Camera\RemoteImage();
+                $remoteImageController->find($url);
+            } catch (Exception $e) {
+                return $e->getMessage();
+            }
+
+            return true;
+        }
+
         $process = new \Controllers\Process('/usr/bin/ffprobe -timeout 5000000 -loglevel error -select_streams v:0 -show_entries stream=width,height -of default=noprint_wrappers=1 ' . escapeshellarg($url));
         $process->execute();
         $output = trim($process->getOutput());

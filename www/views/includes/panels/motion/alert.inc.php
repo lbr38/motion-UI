@@ -9,7 +9,8 @@
 <p class="note"><?= __('Specify <b>Start:</b> <code>--:--</code> and <b>End:</b> <code>--:--</code> if you wish not to receive any alert on one specific day of the week.') ?></p>
 <p class="note"><?= __('Specify <b>Start:</b> <code>00:00</code> and <b>End:</b> <code>00:00</code> if you wish to receive alerts <b>24hours a day</b>.') ?></p>
 <br>
-<p class="note"><?= __('Actual timezone:') ?> <?= date_default_timezone_get() ?></p>
+<?php // date_default_timezone_get() would return UTC when the container uses the time of the host (/etc/localtime) ?>
+<p class="note"><?= __('Actual timezone:') ?> <?= date('T') == 'UTC' ? 'UTC' : date('T') . ' (UTC' . date('P') . ')' ?></p>
 <br>
 
 <form id="alert-conf-form" autocomplete="off">

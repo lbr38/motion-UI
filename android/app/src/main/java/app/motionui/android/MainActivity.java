@@ -1,6 +1,8 @@
 package app.motionui.android;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
 import android.widget.Toast;
 import android.app.DownloadManager;
 import android.content.Intent;
@@ -10,13 +12,11 @@ import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Environment;
 import android.os.Bundle;
-import android.os.Build;
 import android.util.Log;
 import android.view.KeyEvent;
 import android.webkit.DownloadListener;
-import android.webkit.JavascriptInterface;
-import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.webkit.CookieManager;
@@ -25,51 +25,95 @@ import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.annotation.NonNull;
 
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.util.Collections;
+
 /**
  *  MainActivity
- *  This is the main activity of the app (motionUI main page)
+ *  This is the main activity of the app: the motion-UI web interface of an instance
+ *  It is not exported: only the app can open it, with the Id of a saved instance (never with an URL)
  */
 public class MainActivity extends AppCompatActivity {
     private static final int STORAGE_PERMISSION_REQUEST_CODE = 1001;
+
+    /**
+     *  Name of the JavaScript object injected in the pages of the instance (and only them), used by the login form to send the
+     *  credentials typed by the user (servers without persistent login tokens only)
+     */
+    private static final String JS_OBJECT = "motionUIApp";
+
+    /**
+     *  Return the login page status, or null if the page is not the login page:
+     *  - remember: the server provides persistent login tokens ("Remember me" checkbox)
+     *  - error: a login error is displayed (do not log in automatically again)
+     *  - logout: the user has logged out on purpose (do not log in automatically again)
+     *  The login form is identified by its action, which is the same in all the motion-UI versions
+     */
+    private static final String LOGIN_FORM_JS = "var form = document.querySelector('form[action=\"/login\"]');"
+        + "if (form && (!form.querySelector('[name=username]') || !form.querySelector('[name=password]'))) { form = null; }";
+
+    private static final String DETECT_LOGIN_JS = "(function () {"
+        + LOGIN_FORM_JS
+        + "if (!form) { return null; }"
+        + "return {"
+        + "remember: form.querySelector('input[name=remember]') !== null,"
+        + "error: document.querySelector('#login-error') !== null,"
+        + "logout: document.cookie.split('; ').some(function (cookie) { return cookie.indexOf('logout=') === 0; })"
+        + "};"
+        + "})();";
+
+    /**
+     *  Check "Remember me" for the user
+     */
+    private static final String CHECK_REMEMBER_JS = "(function () {"
+        + LOGIN_FORM_JS
+        + "var remember = form ? form.querySelector('input[name=remember]') : null;"
+        + "if (remember) { remember.checked = true; }"
+        + "})();";
+
+    /**
+     *  Send the credentials typed by the user to the app when the login form is submitted (servers without persistent login tokens)
+     */
+    private static final String LISTEN_SUBMIT_JS = "(function () {"
+        + LOGIN_FORM_JS
+        + "if (!form || typeof " + JS_OBJECT + " === 'undefined' || form.dataset.motionuiListener) { return; }"
+        + "form.dataset.motionuiListener = '1';"
+        + "form.addEventListener('submit', function () {"
+        + JS_OBJECT + ".postMessage(JSON.stringify({"
+        + "username: form.querySelector('[name=username]').value,"
+        + "password: form.querySelector('[name=password]').value"
+        + "}));"
+        + "});"
+        + "})();";
+
     private WebView webView;
-    private String url;
+    private Instance instance;
+    private CredentialStore credentialStore;
     private boolean isFullScreen = false;
 
     /**
-     *  JavaScript interface to retrieve username and password from the login form when the user submits it and save them in SharedPreferences
+     *  True when the login form of the server provides persistent login tokens ("Remember me"): the password is then never stored
      */
-    public class MyJavaScriptInterface {
-        @SuppressWarnings("unused")
-        @JavascriptInterface
-
-        /**
-         *  Save username and password in SharedPreferences after user has clicked on the login button
-         */
-        public void processContent(String username, String password) {
-            /**
-             *  Instanciate encrypted shared preferences
-             */
-            motionUIEncryptedSharedPreferences encryptedSharedPrefs = new motionUIEncryptedSharedPreferences(getApplicationContext());
-
-            /**
-             *  If username or password is empty, do not save them in SharedPreferences
-             */
-            if (!(username.length() >= 1 && password.length() >= 1)) {
-                return;
-            }
-
-            /**
-             *  Save username and password to shared preferences
-             */
-            encryptedSharedPrefs.set("username", username);
-            encryptedSharedPrefs.set("password", password);
-        }
-    }
+    private boolean serverHasLoginTokens = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+
+        /**
+         *  Retrieve the instance to open, from its Id
+         */
+        instance = new InstanceStore(this).get(getIntent().getStringExtra(Startup.EXTRA_INSTANCE_ID));
+
+        if (instance == null) {
+            finish();
+            return;
+        }
+
+        credentialStore = new CredentialStore(this);
 
         /**
          *  Check that the app has the necessary permissions to access the storage
@@ -78,27 +122,30 @@ public class MainActivity extends AppCompatActivity {
         checkAndRequestStoragePermissions();
 
         /**
-         *  Retrieve motionUI URL from Startup activity
-         */
-        url = getIntent().getStringExtra("url");
-
-        /**
          *  Retrieve WebView by its Id
          */
         webView = findViewById(R.id.motionUIWebView);
 
+        WebSettings settings = webView.getSettings();
+
         /**
          *  Enable JavaScript
          */
-        webView.getSettings().setJavaScriptEnabled(true);
-        webView.getSettings().setDomStorageEnabled(true);
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
 
         /**
          *  Enable zoom but hide the controls (zoom buttons)
          */
-        webView.getSettings().setBuiltInZoomControls(true);
-        webView.getSettings().setDisplayZoomControls(false);
-        webView.getSettings().setSupportZoom(true);
+        settings.setBuiltInZoomControls(true);
+        settings.setDisplayZoomControls(false);
+        settings.setSupportZoom(true);
+
+        /**
+         *  The WebView only displays the motion-UI web pages: no access to the device files
+         */
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
 
         /**
          *  Use custom WebChromeClient to enable features like full-screen video
@@ -106,20 +153,15 @@ public class MainActivity extends AppCompatActivity {
         webView.setWebChromeClient(new FullScreenWebChromeClient(this, webView));
 
         /**
-         *  Enable JavaScript interface "MyJavaScriptInterface()" to retrieve username and password from the login form when the user submits it and save them in SharedPreferences
-         *  See MyJavaScriptInterface class above
-         */
-        webView.addJavascriptInterface(new MyJavaScriptInterface(), "INTERFACE");
-
-        /**
          *  Enable third-party cookies
          */
-        if (Build.VERSION.SDK_INT >= 21) {
-            CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
-        } else {
-            CookieManager.getInstance().setAcceptCookie(true);
-        }
-        
+        CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
+
+        /**
+         *  Receive the credentials typed in the login form (servers without persistent login tokens)
+         */
+        addCredentialsListener();
+
         /**
          *  Set a WebViewClient to open URL in the WebView
          */
@@ -129,83 +171,33 @@ public class MainActivity extends AppCompatActivity {
              */
             @Override
             public void onPageFinished(WebView view, String url) {
-                String username = "";
-                String password = "";
-
                 /**
-                 *  Instanciate encrypted shared preferences
+                 *  Write the cookies to the disk now: the WebView only does it periodically, the session and the persistent login token
+                 *  ("Remember me") received at login would be lost if the app was killed in the meantime
                  */
-                motionUIEncryptedSharedPreferences encryptedSharedPrefs = new motionUIEncryptedSharedPreferences(getApplicationContext());
+                CookieManager.getInstance().flush();
 
-                /**
-                 *  Retrieve username and password from SharedPreferences if they exist
-                 */
-                if (encryptedSharedPrefs.exists("username")) {
-                    username = encryptedSharedPrefs.get("username");
+                // Only the pages of the instance are trusted with the credentials
+                if (instance.isSameOrigin(Uri.parse(url))) {
+                    handleLoginPage(view);
                 }
-                if (encryptedSharedPrefs.exists("password")) {
-                    password = encryptedSharedPrefs.get("password");
-                }
-
-                /**
-                 *  Try to autofill the username and password if not empty (if they were retrieved from local storage)
-                 */
-                if (username.length() >= 1 && password.length() >= 1) {
-                    view.evaluateJavascript("document.querySelector('[name=username]').value = '" + username + "';", null);
-                    view.evaluateJavascript("document.querySelector('[name=password]').value = '" + password + "';", null);
-
-                    /**
-                     *  Autologin if this is the first time the user logs in (click on the login button)
-                     *  Only do this if:
-                     *  - there is no <div> with id="login-error" on the login page, which indicates that the login was already attempted and failed
-                     *  - there is no cookie 'logout' (which means that the user as logout on purpose and may not want to login automatically again)
-                     */
-                    view.evaluateJavascript("if (document.querySelector('#login-form') != null) {"
-                        + "if (document.querySelector('#login-error') == null) {"
-                        + "var logoutCookie = document.cookie.split('; ').find(row => row.startsWith('logout='));"
-                        + "if (logoutCookie == null) {"
-                        + "document.querySelector('form[method=post]').submit();"
-                        + "}"
-                        + "}"
-                        + "}" , null);
-                    }
-
-                /**
-                 *  Inject JavaScript submit listener on the page, to retrieve the username and password when the login form is submitted
-                 *  The listener will call the "processContent" method of the JavaScript interface "MyJavaScriptInterface()" and send the username and password as parameters to it in order to save them in SharedPreferences
-                 */
-                String javascriptSubmitListener = "$(document).on('submit','form[method=post]',function () {"
-                                                + "INTERFACE.processContent("
-                                                + "document.querySelector('[name=username]').value,"
-                                                + "document.querySelector('[name=password]').value"
-                                                + ");"
-                                                + "});";
-                view.evaluateJavascript(javascriptSubmitListener, null);
             }
 
             /**
-             *  Open external link in the default browser
+             *  Open the pages of the instance in the WebView, and the other links in the default browser
              */
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                final String targetUrl = request.getUrl().toString();
+                if (instance.isSameOrigin(request.getUrl()) || !request.isForMainFrame()) {
+                    return false;
+                }
 
-                /**
-                 *  If the target URL contains the motionUI URL, open it in the WebView
-                 */
-                if (targetUrl.contains(url)) {
-                    view.loadUrl(targetUrl);
+                Intent intent = new Intent(Intent.ACTION_VIEW, request.getUrl());
 
-                /**
-                 *  Else open it in the default browser
-                 */
-                } else {
-                    Intent intent = new Intent(Intent.ACTION_VIEW, request.getUrl());
-                    try {
-                        startActivity(intent);
-                    } catch (ActivityNotFoundException e) {
-                        Toast.makeText(view.getContext(), "No app found to open this link", Toast.LENGTH_SHORT).show();
-                    }
+                try {
+                    startActivity(intent);
+                } catch (ActivityNotFoundException e) {
+                    Toast.makeText(view.getContext(), R.string.no_app_for_link, Toast.LENGTH_SHORT).show();
                 }
 
                 return true;
@@ -259,7 +251,7 @@ public class MainActivity extends AppCompatActivity {
                 downloadManager.enqueue(request);
             }
         });
-     
+
         /**
          *  Load motionUI URL in the WebView
          *  Restore webview state if it was saved (e.g. when the device is rotated)
@@ -270,16 +262,114 @@ public class MainActivity extends AppCompatActivity {
             isFullScreen = savedInstanceState.getBoolean("isFullScreen", false);
         } else {
             // Load the URL
-            webView.loadUrl(url);
+            webView.loadUrl(instance.getUrl());
         }
     }
 
     /**
-     *  Prevent the back-button from closing the app
+     *  Inject the JavaScript object JS_OBJECT in the pages of the instance origin only, to receive the credentials typed by the user
+     *  Unlike addJavascriptInterface(), the object is not available to the pages of other origins and to the frames
+     */
+    private void addCredentialsListener() {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+            return;
+        }
+
+        try {
+            WebViewCompat.addWebMessageListener(webView, JS_OBJECT, Collections.singleton(instance.getOrigin()), (view, message, sourceOrigin, isMainFrame, replyProxy) -> {
+                if (!isMainFrame || serverHasLoginTokens || !instance.isSameOrigin(sourceOrigin) || message.getData() == null) {
+                    return;
+                }
+
+                try {
+                    JSONObject data = new JSONObject(message.getData());
+                    String username = data.optString("username");
+                    String password = data.optString("password");
+
+                    if (!username.isEmpty() && !password.isEmpty()) {
+                        credentialStore.save(instance, username, password);
+                    }
+                } catch (JSONException e) {
+                    Log.w("motionUI", "Invalid message from the login form");
+                }
+            });
+        } catch (IllegalArgumentException e) {
+            // Origin not accepted as a rule: the credentials will not be stored, the user will log in himself
+            Log.w("motionUI", "Could not listen to the login form");
+        }
+    }
+
+    /**
+     *  If the page is the login page of the instance:
+     *  - if the server provides persistent login tokens ("Remember me"), check it for the user: the password is never stored
+     *  - otherwise, log in with the stored credentials, and store the credentials typed by the user
+     *  The automatic login is not done if the previous attempt failed, or if the user has logged out on purpose (the stored password is then forgotten)
+     */
+    private void handleLoginPage(WebView view) {
+        view.evaluateJavascript(DETECT_LOGIN_JS, value -> {
+            JSONObject login;
+
+            try {
+                login = new JSONObject(value);
+            } catch (JSONException e) {
+                // Not the login page ("null")
+                return;
+            }
+
+            boolean autoLogin = !login.optBoolean("error") && !login.optBoolean("logout");
+            CredentialStore.Credentials credentials = credentialStore.get(instance);
+
+            serverHasLoginTokens = login.optBoolean("remember");
+
+            if (serverHasLoginTokens) {
+                // Credentials stored with an older server: use them one last time to get a token without asking the user, then forget them
+                if (credentials != null) {
+                    credentialStore.delete(instance.getId());
+                }
+
+                if (credentials != null && autoLogin) {
+                    submitLoginForm(view, credentials);
+                } else {
+                    view.evaluateJavascript(CHECK_REMEMBER_JS, null);
+                }
+
+                return;
+            }
+
+            if (credentials != null && login.optBoolean("logout")) {
+                // The user has logged out on purpose: forget the password, as the server does with its token (stored again at the next login)
+                credentialStore.delete(instance.getId());
+            } else if (credentials != null && autoLogin) {
+                submitLoginForm(view, credentials);
+            }
+
+            view.evaluateJavascript(LISTEN_SUBMIT_JS, null);
+        });
+    }
+
+    /**
+     *  Fill in and submit the login form (and check "Remember me" if it exists)
+     *  The credentials are passed as JSON strings, they can not break out of the JavaScript code whatever their characters
+     */
+    private void submitLoginForm(WebView view, CredentialStore.Credentials credentials) {
+        view.evaluateJavascript("(function (username, password) {"
+            + LOGIN_FORM_JS
+            + "if (!form || form.dataset.motionuiSubmitted) { return; }"
+            + "form.dataset.motionuiSubmitted = '1';"
+            + "form.querySelector('[name=username]').value = username;"
+            + "form.querySelector('[name=password]').value = password;"
+            + "var remember = form.querySelector('input[name=remember]');"
+            + "if (remember) { remember.checked = true; }"
+            + "form.submit();"
+            + "})(" + JSONObject.quote(credentials.username) + ", " + JSONObject.quote(credentials.password) + ");", null);
+    }
+
+    /**
+     *  Back button: go back in the motion-UI pages history, then back to the instances list
      */
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
-        if (keyCode == KeyEvent.KEYCODE_BACK && this.webView.canGoBack()) {
+        if (keyCode == KeyEvent.KEYCODE_BACK && this.webView != null && this.webView.canGoBack()) {
             this.webView.goBack();
 
             return true;
@@ -291,8 +381,29 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
-        webView.saveState(outState);
-        outState.putBoolean("isFullScreen", isFullScreen);
+
+        if (webView != null) {
+            webView.saveState(outState);
+            outState.putBoolean("isFullScreen", isFullScreen);
+        }
+    }
+
+    /**
+     *  Write the cookies to the disk before the app goes to the background, where it can be killed
+     */
+    @Override
+    protected void onPause() {
+        super.onPause();
+        CookieManager.getInstance().flush();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (webView != null) {
+            webView.destroy();
+        }
+
+        super.onDestroy();
     }
 
     @Override
@@ -308,34 +419,18 @@ public class MainActivity extends AppCompatActivity {
      *  Check that the app has the necessary permissions to access the storage
      */
     private void checkAndRequestStoragePermissions() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            // Android 13 and higher: request specific media permissions
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_IMAGES) != PackageManager.PERMISSION_GRANTED ||
-                ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_VIDEO) != PackageManager.PERMISSION_GRANTED ||
-                ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-                
-                ActivityCompat.requestPermissions(this,
-                        new String[]{
-                                Manifest.permission.READ_MEDIA_IMAGES,
-                                Manifest.permission.READ_MEDIA_VIDEO,
-                                Manifest.permission.READ_MEDIA_AUDIO
-                        },
-                        STORAGE_PERMISSION_REQUEST_CODE);
-            }
-        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            // Android 10 to Android 12: use READ_EXTERNAL_STORAGE
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-                ActivityCompat.requestPermissions(this,
-                        new String[]{Manifest.permission.READ_EXTERNAL_STORAGE},
-                        STORAGE_PERMISSION_REQUEST_CODE);
-            }
-        } else {
-            // Android 9 and earlier: WRITE_EXTERNAL_STORAGE is required
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-                ActivityCompat.requestPermissions(this,
-                        new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE},
-                        STORAGE_PERMISSION_REQUEST_CODE);
-            }
+        // Android 13 and higher (minSdk 34): request specific media permissions
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_IMAGES) != PackageManager.PERMISSION_GRANTED ||
+            ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_VIDEO) != PackageManager.PERMISSION_GRANTED ||
+            ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+
+            ActivityCompat.requestPermissions(this,
+                    new String[]{
+                            Manifest.permission.READ_MEDIA_IMAGES,
+                            Manifest.permission.READ_MEDIA_VIDEO,
+                            Manifest.permission.READ_MEDIA_AUDIO
+                    },
+                    STORAGE_PERMISSION_REQUEST_CODE);
         }
     }
 

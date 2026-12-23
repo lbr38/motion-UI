@@ -38,8 +38,11 @@ class Media
 
     /**
      *  Delete selected media(s)
+     *  @param {*} checkboxes           Checkboxes or links of the media files
+     *  @param {string} boxId           Id of the confirm box
+     *  @param {function|null} callback Function to execute once the media files are deleted
      */
-    delete(checkboxes)
+    delete(checkboxes, boxId = 'delete-media', callback = null)
     {
         var mediaId = [];
 
@@ -53,7 +56,7 @@ class Media
         setTimeout(function () {
             myconfirmbox.print(
                 {
-                    'id': 'delete-media',
+                    'id': boxId,
                     'title': __('Delete medias'),
                     'message': sprintf(_n('Are you sure you want to delete %d media?', 'Are you sure you want to delete %d medias?', mediaId.length), mediaId.length),
                     'buttons': [
@@ -75,6 +78,13 @@ class Media
                                 // Print error alert:
                                 true
                             ).then(function () {
+                                // Remove the deleted medias from the list before reloading it, for the other ones not to shift: they keep their state (e.g. playing)
+                                $(checkboxes).closest('.event-row').remove();
+
+                                if (callback !== null) {
+                                    callback();
+                                }
+
                                 mycontainer.reload('motion/events/list');
                             });
                         }

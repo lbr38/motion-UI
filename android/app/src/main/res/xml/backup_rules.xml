@@ -1,13 +1,14 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample backup rules file; uncomment and customize as necessary.
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+   Backup rules for Android 11 (Android 12 and higher use data_extraction_rules.xml)
    See https://developer.android.com/guide/topics/data/autobackup
-   for details.
-   Note: This file is ignored for devices older that API 31
-   See https://developer.android.com/about/versions/12/backup-restore
+   The servers list is backed up. The login data stays on the device:
+   - credentials.xml: encrypted with a key of the Android Keystore, which is never backed up (they could not be decrypted after a restore)
+   - motionUI_shared_preferences.xml: data of the app version 1.0.x, encrypted the same way
+   - app_webview: WebView data, including the session cookies and the persistent login tokens ("Remember me")
 -->
 <full-backup-content>
-    <!--
-   <include domain="sharedpref" path="."/>
-   <exclude domain="sharedpref" path="device.xml"/>
--->
+    <exclude domain="sharedpref" path="credentials.xml" />
+    <exclude domain="sharedpref" path="motionUI_shared_preferences.xml" />
+    <exclude domain="root" path="app_webview/" />
 </full-backup-content>

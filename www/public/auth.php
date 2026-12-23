@@ -1,7 +1,7 @@
 <?php
 /**
  *  Requests authorization, called by nginx (auth_request) before serving the camera streams, the motion media files,
- *  the timelapse pictures, the websocket server and the monitoring files
+ *  the timelapse pictures, the remote image cameras pictures, the websocket server and the monitoring files
  *  Responds with an empty body and the HTTP code expected by nginx: 204 (allowed), 401 (not authenticated) or 403 (not allowed)
  *  The original request URI is sent by nginx in the ORIGINAL_URI parameter
  */
