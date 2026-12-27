@@ -202,6 +202,11 @@ class User extends \Models\Model
             $stmt = $this->db->prepare("DELETE FROM user_permissions WHERE User_id = :id");
             $stmt->bindValue(':id', $id);
             $stmt->execute();
+
+            // Delete user persistent login tokens ("Remember me")
+            $stmt = $this->db->prepare("DELETE FROM login_tokens WHERE User_id = :id");
+            $stmt->bindValue(':id', $id);
+            $stmt->execute();
         } catch (Exception $e) {
             $this->db->logError($e->getMessage());
         }

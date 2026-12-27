@@ -1,0 +1,87 @@
+name: Deploy documentation
+on:
+  push:
+    branches:
+      - main
+      - devel
+
+permissions:
+  contents: write
+
+# Avoid concurrent pushes to gh-pages (main and devel)
+concurrency:
+  group: gh-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v6
+
+      - name: Retrieve motion-UI version
+        run: |
+          echo "VERSION=$(cat ${GITHUB_WORKSPACE}/www/version)" >> $GITHUB_ENV
+          echo "Version: ${{ env.VERSION }}"
+
+      - name: Set up Python environment
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - run: git config user.name github-actions[bot]
+      - run: git config user.email github-actions[bot]@users.noreply.github.com
+      - run: git fetch origin gh-pages --depth=1
+
+      - run: pip install -r documentation/requirements.txt
+
+      - name: Deploy documentation
+        run: |
+          cd documentation
+          if [ "${GITHUB_REF_NAME}" = "main" ]; then
+            # Release: final title, latest alias, default version
+            mike deploy --push --update-aliases --title "${VERSION}" "${VERSION}" latest
+            mike set-default --push latest
+          else
+            # Devel: never overwrite an already released version
+            TITLE=$(mike list --json | jq -r --arg v "$VERSION" '.[] | select(.version == $v) | .title')
+            if [ "$TITLE" = "$VERSION" ]; then
+              echo "Version ${VERSION} already released, skipping"
+              exit 0
+            fi
+            mike deploy --push --title "${VERSION} (not released yet)" "${VERSION}"
+          fi
+
+      # Root 404: redirect version-less URLs (/usage/operations/) to the latest version
+      - name: Publish root 404 redirect
+        run: |
+          git checkout gh-pages
+          cat > 404.html <<'EOF'
+          <!DOCTYPE html>
+          <html>
+            <head>
+              <meta charset="utf-8">
+              <title>Redirecting</title>
+              <script>
+                (function () {
+                  // Root path of the site: "/" if a custom domain is used
+                  var root = "/motion-UI/";
+                  var path = window.location.pathname.replace(root, "").replace(/^\/+/, "");
+                  var first = path.split("/")[0];
+                  // Avoid redirect loops on paths that are already version-scoped
+                  if (first === "latest" || /^\d+\.\d+\.\d+$/.test(first)) {
+                    document.write("Page not found.");
+                    return;
+                  }
+                  window.location.replace(
+                    root + "latest/" + path + window.location.search + window.location.hash
+                  );
+                })();
+              </script>
+            </head>
+            <body>Redirecting to the latest version...</body>
+          </html>
+          EOF
+          git add 404.html
+          git diff --staged --quiet || (git commit -m "Update root 404 redirect" && git push origin gh-pages)

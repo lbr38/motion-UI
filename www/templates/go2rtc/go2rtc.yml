@@ -7,6 +7,8 @@ webrtc:
 streams:
 
 api:
+  # Only reachable locally: the web interface is available through nginx (/go2rtc/)
+  listen: 127.0.0.1:1984
   username: go2rtc
   password: __PASSWORD__
   mjpeg:

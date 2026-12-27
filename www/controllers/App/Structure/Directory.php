@@ -45,6 +45,10 @@ class Directory
             mkdir(CAMERAS_ONVIF_DIR, 0770, true);
         }
 
+        if (!is_dir(CAMERAS_REMOTE_IMAGES_DIR)) {
+            mkdir(CAMERAS_REMOTE_IMAGES_DIR, 0770, true);
+        }
+
         if (!is_dir(CAPTURES_DIR)) {
             mkdir(CAPTURES_DIR, 0770, true);
         }

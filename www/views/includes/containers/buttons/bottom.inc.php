@@ -60,9 +60,12 @@
             if ($uri == 'events' and $unseenEventsTotal > 0) : ?>
                 <span class="unseen-events-count"><?= $unseenEventsTotal ?></span>
                 <?php
-            endif ?>
+            endif;
 
-            <a href="/<?= $uri ?>" onclick="mylayout.veilBody()">
+            /**
+             *  The page is not veiled if the link is opened in a new tab or window (ctrl, cmd or shift + click), as it remains displayed
+             */ ?>
+            <a href="/<?= $uri ?>" onclick="if (!event.ctrlKey && !event.metaKey && !event.shiftKey) mylayout.veilBody()">
                 <div class="flex align-item-center column-gap-10 <?= $class ?>" title="<?= $properties['title'] ?>">
                     <img src="/assets/icons/<?= $properties['icon'] ?>" class="pointer" title="<?= $properties['title'] ?>" />
                     <p class="bottom-buttons-title hide font-size-13"><b><?= $properties['title'] ?></b></p>

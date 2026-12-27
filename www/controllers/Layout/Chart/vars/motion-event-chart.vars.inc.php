@@ -60,7 +60,9 @@ foreach ($eventsCount as $interval => $count) {
  *  Prepare chart data
  */
 $options['title']['text'] = __('Events & files recorded');
+$options['dataZoom']['wheel']['ctrlKey'] = true;
 $options['legend']['show'] = false;
+$options['yaxis']['minInterval'] = 1;
 $datasets[0]['color'] = '#15bf7f';
 $datasets[0]['name'] = __('Events');
 $datasets[1]['color'] = '#ffb536';

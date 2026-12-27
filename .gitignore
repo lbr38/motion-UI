@@ -2,6 +2,7 @@ TODO
 todo
 WIP
 android/.idea/*
+android/build/
 keystore.properties
 app-release.aab
 local.properties

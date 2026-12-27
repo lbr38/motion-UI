@@ -23,7 +23,7 @@ PHP application (web UI for motion and go2rtc, API, websocket server, background
 - Outside `www/`: `docker/` and `Dockerfile` (image), `android/` and `fastlane/` (Android app), `notifications/`, `.github/workflows/` (CI).
 
 ## Checks
-- PHPCS: `php phpcs.phar --standard=lint/phpcs.xml -n . --ignore=libs/,public/resources/js/stream/,*.js` (needs `phpcs.phar`, not in repo). Follow the rules in `lint/phpcs.xml`.
+- PHPCS: `php phpcs.phar --standard=.github/lint/phpcs.xml -n . --ignore=libs/,public/resources/js/stream/,*.js` (needs `phpcs.phar`, not in repo). Follow the rules in `.github/lint/phpcs.xml`.
 - No PHPStan config and no PHPUnit suite; other CI tests are in `.github/workflows/` (database update, image build).
 
 ## Commits

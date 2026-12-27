@@ -38,11 +38,23 @@ class Config
                 'enable' => 'true',
                 'technology' => 'mse'
             ],
+            'grid' => [
+                'columns' => 1
+            ],
             'motion-detection' => [
-                'enable' => 'true'
+                'enable' => 'true',
+                // Events medias retention in days
+                'retention' => \Controllers\Motion\Event::DEFAULT_RETENTION
             ],
             'timelapse' => [
-                'enable' => 'false'
+                'enable' => 'false',
+                // Interval in seconds, retention in days
+                'interval' => Timelapse::DEFAULT_INTERVAL,
+                'retention' => Timelapse::DEFAULT_RETENTION,
+                // 'all-day' or 'time-slot'
+                'period' => 'all-day',
+                'start' => '08:00',
+                'end' => '18:00'
             ],
             'monitoring' => [
                 'enable' => 'false',

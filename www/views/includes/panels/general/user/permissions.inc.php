@@ -21,7 +21,7 @@
                 }
             } ?>
 
-            <option value="<?= $camera['Id'] ?>" <?= $selected ? 'selected' : '' ?>><?= strtoupper($configuration['name']) ?></option>
+            <option value="<?= $camera['Id'] ?>" <?= $selected ? 'selected' : '' ?>><?= $configuration['name'] ?></option>
             <?php
         endforeach ?>
     </select>

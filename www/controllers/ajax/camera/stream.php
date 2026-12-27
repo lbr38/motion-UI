@@ -28,6 +28,19 @@ if ($_POST['action'] == 'enable' and !empty($_POST['id']) and !empty($_POST['ena
 }
 
 /**
+ *  Resize a camera in the grid
+ */
+if ($_POST['action'] == 'resize' and !empty($_POST['id']) and !empty($_POST['columns'])) {
+    try {
+        $cameraStreamController->resize($_POST['id'], $_POST['columns']);
+    } catch (Exception $e) {
+        response(HTTP_BAD_REQUEST, $e->getMessage());
+    }
+
+    response(HTTP_OK, '');
+}
+
+/**
  *  Sort the camera grid
  */
 if ($_POST['action'] == 'sort' and !empty($_POST['order'])) {

@@ -4,7 +4,7 @@ namespace Controllers\App;
 
 /**
  *  Authorization of the requests to the resources served by nginx without PHP: camera streams (go2rtc), motion media files,
- *  timelapse pictures, motion-UI websocket server and monitoring files
+ *  timelapse pictures, remote image cameras pictures, motion-UI websocket server, monitoring files and go2rtc web interface
  *  Called by nginx (auth_request) before serving them, see public/auth.php
  */
 class Auth
@@ -56,14 +56,21 @@ class Auth
         }
 
         /**
-         *  Motion media files and timelapse pictures: they are stored in a camera-<id> directory
+         *  Motion media files, timelapse pictures and remote image cameras pictures: they are stored in a camera-<id> directory
          */
-        if (preg_match('#^/(media|timelapse)/#', $path)) {
-            if (preg_match('#^/(media|timelapse)/camera-([0-9]+)/#', $path, $matches)) {
+        if (preg_match('#^/(media|timelapse|remote-image)/#', $path)) {
+            if (preg_match('#^/(media|timelapse|remote-image)/camera-([0-9]+)/#', $path, $matches)) {
                 return self::cameraAccess((int) $matches[2]);
             }
 
             // Files outside of a camera directory are only available to administrators
+            return IS_ADMIN ? self::ALLOWED : self::FORBIDDEN;
+        }
+
+        /**
+         *  Go2rtc web interface and API: administrators only, as it gives full control over go2rtc (including command execution)
+         */
+        if (str_starts_with($path, '/go2rtc/')) {
             return IS_ADMIN ? self::ALLOWED : self::FORBIDDEN;
         }
 

@@ -30,7 +30,7 @@ class Modal
     }
 
     /**
-     * Print a modal window with the given content and title.
+     * Print a modal window with the given content and title, return its id.
      * @param {*} content
      * @param {*} title
      * @param {*} inPre
@@ -73,10 +73,50 @@ class Modal
         }
 
         html += '</div>'
+            + '<div class="modal-window-scroll-btns hide">'
+            + '<button class="pagination-btn modal-window-top-btn" title="' + __('Go to the top') + '" modal="' + id + '"><span>❮</span></button>'
+            + '<button class="pagination-btn modal-window-bottom-btn" title="' + __('Go to the bottom') + '" modal="' + id + '"><span>❯</span></button>'
+            + '</div>'
             + '</div>'
             + '</div>';
 
         // Append the modal window to the body
         $('body').append(html);
+
+        this.updateScrollBtns(id);
+
+        return id;
+    }
+
+    /**
+     * Return the elements of the given modal window that can scroll (its content, and the <pre> tag it may contain)
+     * @param {*} id
+     */
+    scrollables(id)
+    {
+        return $('.modal-window-container[modal="' + id + '"]').find('.modal-window-content, .modal-window-content pre').toArray().filter(function (element) {
+            return element.scrollHeight > element.clientHeight + 1;
+        });
+    }
+
+    /**
+     * Show the go to the top/bottom buttons of the given modal window only if its content can scroll
+     * @param {*} id
+     */
+    updateScrollBtns(id)
+    {
+        $('.modal-window-container[modal="' + id + '"] .modal-window-scroll-btns').toggleClass('hide', this.scrollables(id).length == 0);
+    }
+
+    /**
+     * Scroll the content of the given modal window to the top or to the bottom
+     * @param {*} id
+     * @param {*} direction top or bottom
+     */
+    scroll(id, direction)
+    {
+        this.scrollables(id).forEach(function (element) {
+            element.scrollTop = (direction == 'top') ? 0 : element.scrollHeight;
+        });
     }
 }

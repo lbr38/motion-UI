@@ -11,11 +11,19 @@
 </label>
 
 <?php
-if ($autostartDevicePresenceEnabled == 'enabled') :
-    if (!empty($autostartKnownDevices)) : ?>
-        <h6 class="margin-bottom-5"><?= __('KNOWN DEVICES') ?></h6>
+if ($autostartDevicePresenceEnabled == 'enabled') : ?>
+    <h6 class="margin-bottom-5"><?= __('KNOWN DEVICES') ?></h6>
 
+    <?php
+    if (empty($autostartKnownDevices)) : ?>
+        <div class="empty-state">
+            <p class="empty-state-title"><?= __('No known device yet') ?></p>
+            <p class="note"><?= __('Autostart on device presence will have no effect until a device is added.') ?></p>
+        </div>
         <?php
+    endif;
+
+    if (!empty($autostartKnownDevices)) :
         foreach ($autostartKnownDevices as $knownDevice) :
             $deviceId = $knownDevice['Id'];
             $deviceName = $knownDevice['Name'];

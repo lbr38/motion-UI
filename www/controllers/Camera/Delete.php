@@ -16,6 +16,7 @@ class Delete extends Camera
         }
 
         $cameraStreamController = new \Controllers\Camera\Stream();
+        $remoteImageController = new \Controllers\Camera\RemoteImage();
 
         /**
          *  Check if camera Id exist
@@ -56,6 +57,11 @@ class Delete extends Camera
         }
 
         /**
+         *  Delete camera picture (remote image)
+         */
+        $remoteImageController->delete($id);
+
+        /**
          *  Delete camera Onvif cache
          */
         \Controllers\Onvif\Onvif::deleteCache(\Controllers\Onvif\PtzMove::getCacheFile($id));
@@ -71,6 +77,6 @@ class Delete extends Camera
          */
         $cameraStreamController->removeFromOrder($id);
 
-        unset($cameraStreamController);
+        unset($cameraStreamController, $remoteImageController);
     }
 }

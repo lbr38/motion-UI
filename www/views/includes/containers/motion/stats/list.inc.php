@@ -4,6 +4,7 @@
         <div class="pointer input-daterangepicker input-large echart-range" chart-id="motion-event-chart motion-status-chart system-cpu-usage-chart system-memory-usage-chart system-disk-usage-chart" range="last-24-hours">
             <p><?= __('Last 24 Hours') ?></p>
         </div>
+        <p id="monitoring-retention-note" class="note margin-top-10 hide"><?= sprintf(__('CPU, memory and disk usage are only kept for %d days.'), \Controllers\Service\Unit\Monitoring::RETENTION) ?></p>
     </div>
 
     <div id="motion-stats-container" class="margin-top-30">
@@ -51,6 +52,11 @@
     <script>
         $(document).ready(function() {
             mydaterangepicker.convert('div.echart-range[chart-id~="motion-event-chart"]', 'last-24-hours');
+
+            // Print the note when the selected period starts before the oldest measures
+            $('div.echart-range[chart-id~="motion-event-chart"]').on('change', function () {
+                $('#monitoring-retention-note').toggleClass('hide', $(this).attr('start') >= moment().subtract(<?= \Controllers\Service\Unit\Monitoring::RETENTION ?>, 'days').unix());
+            });
 
             new EChart('line', 'motion-event-chart');
             new EChart('line', 'motion-status-chart');
