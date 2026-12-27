@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>Redirecting</title>
+    <script>
+      (function () {
+        // Root path of the site: "/" if a custom domain is used
+        var root = "/motion-UI/";
+        var path = window.location.pathname.replace(root, "").replace(/^\/+/, "");
+        var first = path.split("/")[0];
+        // Avoid redirect loops on paths that are already version-scoped
+        if (first === "latest" || /^\d+\.\d+\.\d+$/.test(first)) {
+          document.write("Page not found.");
+          return;
+        }
+        window.location.replace(
+          root + "latest/" + path + window.location.search + window.location.hash
+        );
+      })();
+    </script>
+  </head>
+  <body>Redirecting to the latest version...</body>
+</html>
